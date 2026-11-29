@@ -3,8 +3,7 @@
 
 #include "common/proxy_settings.h"
 
-#include <cctype>
-
+#include "base/strings.h"
 #include "base/url.h"
 #include "common/gsettings_keyfile.h"
 
@@ -114,20 +113,13 @@ static std::string hostPort(const ProxySettings::Server& server)
     return host + ':' + std::to_string(server.port);
 }
 
-static std::string toUpper(std::string text)
-{
-    for (char& c : text)
-        c = char(std::toupper(static_cast<unsigned char>(c)));
-    return text;
-}
-
 std::vector<std::string> names()
 {
     static const char* const lower[] = {"http_proxy", "https_proxy", "ftp_proxy", "all_proxy", "no_proxy"};
     std::vector<std::string> result;
     for (const char* name : lower) {
         result.push_back(name);
-        result.push_back(toUpper(name));
+        result.push_back(base::strings::toAsciiUpper(name));
     }
     return result;
 }
@@ -179,7 +171,7 @@ std::map<std::string, std::string> variables(const ProxySettings& settings)
     std::map<std::string, std::string> result;
     for (const auto& [name, value] : lower) {
         result[name] = value;
-        result[toUpper(name)] = value;
+        result[base::strings::toAsciiUpper(name)] = value;
     }
     return result;
 }
