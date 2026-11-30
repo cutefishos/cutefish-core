@@ -25,6 +25,7 @@ using namespace cutefish::base;
 static constexpr size_t kMaxClipboardBytes = 64 * 1024 * 1024;
 static constexpr size_t kMaxFormats = 128;
 static constexpr auto kTransferTimeout = 5000ms;
+static constexpr const char *kPasswordHint = "x-kde-passwordManagerHint";
 
 namespace {
 
@@ -364,7 +365,9 @@ public:
             selection = std::move(it->second);
             pending.erase(it);
         }
-        if (!selection || selection->tooManyFormats) {
+        if (!selection || selection->tooManyFormats
+            || std::find(selection->formats.begin(), selection->formats.end(), kPasswordHint)
+                    != selection->formats.end()) {
             q->dataChanged.emit();
             return;
         }

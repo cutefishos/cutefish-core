@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "base/signal.h"
+#include "base/timer.h"
 
 class WaylandClipboard;
 
@@ -21,8 +22,10 @@ public:
 
 private:
     void onDataChanged();
+    void publish();
 
     std::unique_ptr<WaylandClipboard> m_waylandClipboard;
+    cutefish::base::Timer m_publishTimer;
     std::vector<cutefish::base::Subscription> m_subscriptions;
 };
 
