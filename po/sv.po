@@ -1,0 +1,352 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: cutefish-core\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos/cutefish-core/issues\n"
+"POT-Creation-Date: 2026-11-22 18:34+0800\n"
+"PO-Revision-Date: 2026-12-03 21:16+0100\n"
+"Last-Translator: Daniel Nylander <po@danielnylander.se>\n"
+"Language-Team: Swedish\n"
+"Language: sv_SE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: cutefish-services/battery/battery.cpp
+msgid "Calculating…"
+msgstr "Beräknar..."
+
+#: cutefish-services/battery/battery.cpp
+#, python-brace-format
+msgid "{time} until fully charged"
+msgstr "{time} tills den är fulladdad"
+
+#: cutefish-services/battery/battery.cpp
+#, python-brace-format
+msgid "{time} remaining"
+msgstr "{time} kvar"
+
+#: cutefish-services/battery/battery.cpp
+msgid "Fully charged."
+msgstr "Fulladdat."
+
+#: cutefish-services/battery/battery.cpp
+#, python-brace-format
+msgid "Charging paused at {percent}%"
+msgstr "Laddningen pausad vid {percent}%"
+
+#: cutefish-services/battery/battery.cpp
+msgid "Not charging"
+msgstr "Laddar inte"
+
+#. TRANSLATORS: days in a short battery time such as "1d 2h 5m".
+#: cutefish-services/battery/battery.cpp
+#, python-brace-format
+msgid "{n}d"
+msgstr "{n}d"
+
+#. TRANSLATORS: hours in a short battery time such as "2h 5m".
+#: cutefish-services/battery/battery.cpp
+#, python-brace-format
+msgid "{n}h"
+msgstr "{n}h"
+
+#. TRANSLATORS: minutes in a short battery time such as "2h 5m".
+#: cutefish-services/battery/battery.cpp
+#, python-brace-format
+msgid "{n}m"
+msgstr "{n}m"
+
+#. TRANSLATORS: when the battery was last fully charged, under a minute ago.
+#: cutefish-services/battery/battery.cpp
+msgid "now"
+msgstr "nu"
+
+#: cutefish-services/battery/battery.cpp
+#, python-brace-format
+msgid "{time} ago"
+msgstr "{time} sedan"
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid "Low Battery"
+msgstr "Lågt batteri"
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid "Battery Critically Low"
+msgstr "Kritiskt låg batterinivå"
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid "Battery Empty"
+msgstr "Batteriet är tomt"
+
+#: cutefish-services/battery/batterywarning.cpp
+#, python-brace-format
+msgid "{percent}% of battery remaining ({time})."
+msgstr "{percent} % av batteriet kvar ({time})."
+
+#: cutefish-services/battery/batterywarning.cpp
+#, python-brace-format
+msgid "{percent}% of battery remaining."
+msgstr "{percent} % av batteriet kvar."
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid ""
+"Save your work and connect to power. The computer will shut down when the "
+"battery is nearly empty."
+msgstr ""
+"Spara ditt arbete och anslut till ström. Datorn stängs av när batteriet "
+"nästan är tomt."
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid ""
+"Connect to power. The computer will hibernate when the battery is nearly "
+"empty."
+msgstr ""
+"Anslut till ström. Datorn går i viloläge när batteriet nästan är tomt."
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid ""
+"Save your work and connect to power. The computer will go to sleep when the "
+"battery is nearly empty."
+msgstr ""
+"Spara ditt arbete och anslut till ström. Datorn går i viloläge när batteriet"
+" nästan är tomt."
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid "Connect to power soon."
+msgstr "Anslut till ström snart."
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid ""
+"The computer is about to shut down. Connect to power to keep it running."
+msgstr ""
+"Datorn håller på att stängas av. Anslut till ström för att hålla den igång."
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid ""
+"The computer is about to hibernate. Connect to power to keep it running."
+msgstr ""
+"Datorn är på väg att gå i viloläge. Anslut till ström för att hålla den "
+"igång."
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid ""
+"The computer is about to go to sleep. Connect to power to keep it running."
+msgstr ""
+"Datorn är på väg att gå i viloläge. Anslut till ström för att hålla den "
+"igång."
+
+#: cutefish-services/battery/batterywarning.cpp
+msgid "Connect to power now."
+msgstr "Anslut till strömmen nu."
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid "Cancel"
+msgstr "Avbryt"
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+msgid "Install"
+msgstr "Installera"
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+#: cutefish-services/crash/crashdialog.cpp
+msgid "OK"
+msgstr "OK"
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+#, python-brace-format
+msgid "To open “{name}”, Reef has to be downloaded and installed."
+msgstr "För att öppna \"{name}\" måste Reef laddas ner och installeras."
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+msgid "Installing…"
+msgstr "Installerar..."
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+msgid "Downloading…"
+msgstr "Laddar ned..."
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+msgid "Looking for Reef…"
+msgstr "Letar efter rev..."
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+msgid "Reef is not available for this computer."
+msgstr "Reef är inte tillgängligt för den här datorn."
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+msgid "Reef could not be installed."
+msgstr "Revet kunde inte installeras."
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+msgid "Stop"
+msgstr "Stoppa"
+
+#: cutefish-services/bundlerunner/installdialog.cpp
+msgid "Install Reef"
+msgstr "Installera Reef"
+
+#: cutefish-services/crash/crashdialog.cpp
+#, python-brace-format
+msgid "“{name}” quit unexpectedly"
+msgstr "\"{name}\" avslutades oväntat"
+
+#: cutefish-services/crash/crashdialog.cpp
+msgid "Close"
+msgstr "Stäng"
+
+#: cutefish-services/crash/crashdialog.cpp
+msgid "Reopen"
+msgstr "Öppna igen"
+
+#: cutefish-services/crash/crashdialog.cpp
+#, python-brace-format
+msgid "Reason: {reason}"
+msgstr "Anledning: {reason}"
+
+#: cutefish-services/crash/crashdialog.cpp
+msgid "It is restarted automatically."
+msgstr "Den startas om automatiskt."
+
+#: cutefish-services/crash/crashmanager.cpp
+msgid "Application Runtime"
+msgstr "Programkörning"
+
+#: cutefish-services/locale/language.cpp
+msgid ""
+"Some applications may need to be restarted for the change to take effect."
+msgstr ""
+"Vissa program kan behöva startas om för att ändringen ska träda i kraft."
+
+#: cutefish-services/permissions/permissionprompt.cpp
+#, python-brace-format
+msgid "Share your screen with “{name}”"
+msgstr "Dela din skärm med \"{name}\""
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid ""
+"Choose a display or a window. What is shown on it will be visible to the "
+"application until it stops sharing."
+msgstr ""
+"Välj en skärm eller ett fönster. Det som visas på den kommer att vara "
+"synligt för programmet tills det slutar dela."
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid ""
+"Choose a window. Its contents will be visible to the application until it "
+"stops sharing."
+msgstr ""
+"Välj ett fönster. Dess innehåll kommer att vara synligt för programmet tills"
+" det slutar dela."
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid ""
+"Choose a display. Everything shown on it, including other windows, will be "
+"visible to the application until it stops sharing."
+msgstr ""
+"Välj en skärm. Allt som visas på den, inklusive andra fönster, kommer att "
+"vara synligt för programmet tills det slutar dela."
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid "Share"
+msgstr "Dela"
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid "Windows"
+msgstr "Windows"
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid "Displays"
+msgstr "Skärmar"
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid "Always allow this app"
+msgstr "Tillåt alltid den här appen"
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid "Let “An app” control this computer?"
+msgstr "Låt \"En app\" styra den här datorn?"
+
+#: cutefish-services/permissions/permissionprompt.cpp
+#, python-brace-format
+msgid "Let “{name}” control this computer?"
+msgstr "Låt \"{name}\" styra den här datorn?"
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid ""
+"It will see your screen and use the pointer and keyboard until you stop it "
+"with the Stop button in the menu bar. Using the pointer or keyboard yourself"
+" pauses it, and it cannot answer system dialogs like this one."
+msgstr ""
+"Den kommer att se din skärm och använda pekaren och tangentbordet tills du "
+"stoppar den med stoppknappen i menyraden. Genom att använda pekaren eller "
+"tangentbordet själv pausas det, och det kan inte svara på systemdialoger som"
+" denna."
+
+#: cutefish-services/permissions/permissionprompt.cpp
+msgid "Allow"
+msgstr "Tillåt"
+
+#: cutefish-services/softwareupdate/softwareupdate.cpp
+msgid "Updates Installed"
+msgstr "Uppdateringar installerade"
+
+#: cutefish-services/softwareupdate/softwareupdate.cpp
+msgid "Restart the computer to finish installing them."
+msgstr "Starta om datorn för att slutföra installationen."
+
+#: cutefish-services/softwareupdate/softwareupdate.cpp
+msgid "Software Updates Available"
+msgstr "Programuppdateringar tillgängliga"
+
+#: cutefish-services/softwareupdate/softwareupdate.cpp
+#, python-brace-format
+msgid "{n} update is available for this computer."
+msgid_plural "{n} updates are available for this computer."
+msgstr[0] "Uppdatering {n} är tillgänglig för den här datorn."
+msgstr[1] "{n}-uppdateringar är tillgängliga för den här datorn."
+
+#: session/processmanager.cpp
+msgid "Log out cancelled"
+msgstr "Utloggning avbröts"
+
+#: session/processmanager.cpp
+msgid "Restart cancelled"
+msgstr "Omstart avbröts"
+
+#: session/processmanager.cpp
+msgid "Shutdown cancelled"
+msgstr "Avstängningen avbröts"
+
+#: session/processmanager.cpp
+msgid "An application cancelled it."
+msgstr "Ett program avbröt åtgärden."
+
+#: session/processmanager.cpp
+msgid "An application did not quit."
+msgstr "Ett program avslutades inte."
+
+#: session/processmanager.cpp
+#, python-brace-format
+msgid "{name} cancelled it."
+msgstr "{name} avbröt den."
+
+#: session/processmanager.cpp
+#, python-brace-format
+msgid "{name} did not quit."
+msgstr "{name} avslutades inte."
+
+#. TRANSLATORS: the sender of a notification from the session itself.
+#: session/processmanager.cpp
+msgid "System"
+msgstr "System"
+
+#: session/cutefish-wayland.desktop
+msgid "Cutefish (Wayland)"
+msgstr "Cutefish (Wayland)"
+
+#: session/cutefish-wayland.desktop
+msgid "Cutefish desktop session"
+msgstr "Cutefish skrivbordssession"
