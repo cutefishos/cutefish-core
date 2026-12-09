@@ -1,6 +1,9 @@
 <!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node>
   <interface name="org.cutefish.Services.Appearance">
+    <method name="setLook">
+        <arg name="look" type="s" direction="in"/>
+    </method>
     <method name="setDarkMode">
         <arg name="darkMode" type="b" direction="in"/>
     </method>
@@ -83,6 +86,7 @@
     <property name="cursorTheme" type="s" access="read"/>
     <property name="cursorSize" type="i" access="read"/>
     <property name="iconTheme" type="s" access="read"/>
+    <property name="look" type="s" access="read"/>
 
     <signal name="darkModeChanged">
         <arg type="b"/>
@@ -117,6 +121,9 @@
     <signal name="iconThemeChanged"></signal>
     <signal name="systemFontPointSizeChanged"></signal>
     <signal name="systemFontChanged"></signal>
+    <signal name="lookChanged">
+        <arg name="look" type="s"/>
+    </signal>
 
   </interface>
 </node>

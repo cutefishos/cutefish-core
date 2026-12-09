@@ -93,6 +93,10 @@ public:
     std::string iconTheme() const;
     void setIconTheme(const std::string &iconTheme);
 
+    // A look pack as "<owner>/<repo>", or empty for the built-in look.
+    std::string look() const;
+    void setLook(const std::string &look);
+
     void updateFontConfig();
 
     // After any change the interface announces.
@@ -123,6 +127,7 @@ private:
     int m_cursorSize = 24;
 
     std::string m_iconTheme;
+    std::string m_look;
 };
 
 #endif

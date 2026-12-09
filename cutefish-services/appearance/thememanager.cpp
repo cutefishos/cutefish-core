@@ -53,6 +53,7 @@ ThemeManager::ThemeManager(Settings &settings, dbus::Connection *session, dbus::
     m_cursorTheme = m_settings.stringValue("Appearance/CursorTheme", "default");
     m_cursorSize = int(m_settings.intValue("Appearance/CursorSize", 24));
     m_iconTheme = m_settings.stringValue("Appearance/IconTheme", "Cutefish");
+    m_look = m_settings.stringValue("Appearance/Look", "");
 
     // Init fonts.
     if (!m_settings.contains(s_systemFixedFontName))
@@ -131,6 +132,7 @@ bool ThemeManager::publish()
                 [this](bool antialias, const std::string &hintStyle) { setFontRendering(antialias, hintStyle); },
                 {{"antialias", "hintStyle"}, {}});
     o.addMethod("updateFontConfig", [this] { updateFontConfig(); });
+    o.addMethod("setLook", [this](const std::string &value) { setLook(value); }, {{"look"}, {}});
 
     o.addProperty("isDarkMode", [this] { return isDarkMode(); });
     o.addProperty("darkModeSchedule", [this] { return int32_t(darkModeSchedule()); });
@@ -149,6 +151,7 @@ bool ThemeManager::publish()
     o.addProperty("cursorTheme", [this] { return cursorTheme(); });
     o.addProperty("cursorSize", [this] { return int32_t(cursorSize()); });
     o.addProperty("iconTheme", [this] { return iconTheme(); });
+    o.addProperty("look", [this] { return look(); });
 
     o.addSignal("darkModeChanged", "b");
     o.addSignal("darkModeScheduleChanged", "i");
@@ -167,6 +170,7 @@ bool ThemeManager::publish()
     o.addSignal("iconThemeChanged", "");
     o.addSignal("systemFontPointSizeChanged", "");
     o.addSignal("systemFontChanged", "");
+    o.addSignal("lookChanged", "s");
     return o.publish();
 }
 
@@ -470,4 +474,36 @@ void ThemeManager::setIconTheme(const std::string &iconTheme)
     write("IconTheme", m_iconTheme);
     updateGtk3Config();
     emitSignal("iconThemeChanged");
+}
+
+static bool isLookPart(std::string_view part)
+{
+    if (part.empty() || part.size() > 100 || part == "." || part == "..")
+        return false;
+    return std::all_of(part.begin(), part.end(), [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.'
+                || c == '_' || c == '-';
+    });
+}
+
+std::string ThemeManager::look() const
+{
+    return m_look;
+}
+
+void ThemeManager::setLook(const std::string &look)
+{
+    if (!look.empty()) {
+        const size_t slash = look.find('/');
+        if (slash == std::string::npos || !isLookPart(std::string_view(look).substr(0, slash))
+            || !isLookPart(std::string_view(look).substr(slash + 1)))
+            return;
+    }
+    if (m_look == look)
+        return;
+
+    m_look = look;
+    write("Look", m_look);
+
+    emitSignal("lookChanged", m_look);
 }
