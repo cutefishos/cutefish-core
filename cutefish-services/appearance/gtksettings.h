@@ -12,6 +12,7 @@ struct GtkSettings
     std::string fontHintStyle = "hintfull";
     std::string fontRgba = "rgb";
     bool darkMode = false;
+    std::string accentColor = "#3385FF";
     std::string iconTheme;
     std::string cursorTheme;
     int cursorSize = 24;
@@ -22,8 +23,9 @@ struct GtkSettings
 // GSettings keyfile for Wayland clients.
 void writeGtkSettings(const GtkSettings &settings);
 
-// Puts the Cutefish stylesheet import at the top of the user's gtk.css for GTK 3 and 4, keeping
-// the rest of the file. It is re-added at every login, even after the user removed it.
+// Puts the Cutefish accent and stylesheet imports at the top of the user's gtk.css for GTK 3 and
+// 4, keeping the rest of the file. They are re-added at every login, even after the user removed
+// them.
 void ensureGtkCssImports();
 
 #endif
