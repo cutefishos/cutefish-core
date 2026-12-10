@@ -133,6 +133,7 @@ bool ThemeManager::publish()
                 {{"antialias", "hintStyle"}, {}});
     o.addMethod("updateFontConfig", [this] { updateFontConfig(); });
     o.addMethod("setLook", [this](const std::string &value) { setLook(value); }, {{"look"}, {}});
+    o.addMethod("reloadLook", [this] { reloadLook(); });
 
     o.addProperty("isDarkMode", [this] { return isDarkMode(); });
     o.addProperty("darkModeSchedule", [this] { return int32_t(darkModeSchedule()); });
@@ -505,5 +506,10 @@ void ThemeManager::setLook(const std::string &look)
     m_look = look;
     write("Look", m_look);
 
+    emitSignal("lookChanged", m_look);
+}
+
+void ThemeManager::reloadLook()
+{
     emitSignal("lookChanged", m_look);
 }

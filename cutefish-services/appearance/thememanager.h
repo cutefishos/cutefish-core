@@ -96,6 +96,8 @@ public:
     // A look pack as "<owner>/<repo>", or empty for the built-in look.
     std::string look() const;
     void setLook(const std::string &look);
+    // Announces the active look again, so readers take up an edited pack.
+    void reloadLook();
 
     void updateFontConfig();
 

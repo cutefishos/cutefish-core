@@ -4,6 +4,8 @@
     <method name="setLook">
         <arg name="look" type="s" direction="in"/>
     </method>
+    <method name="reloadLook">
+    </method>
     <method name="setDarkMode">
         <arg name="darkMode" type="b" direction="in"/>
     </method>
