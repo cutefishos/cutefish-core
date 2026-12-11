@@ -24,6 +24,9 @@
     <method name="setDisableGlass">
         <arg name="disableGlass" type="b" direction="in"/>
     </method>
+    <method name="setEffectLevel">
+        <arg name="effectLevel" type="i" direction="in"/>
+    </method>
     <method name="setForceFocusNewWindow">
         <arg name="forceFocusNewWindow" type="b" direction="in"/>
     </method>
@@ -86,6 +89,7 @@
     <property name="reduceTransparency" type="b" access="read"/>
     <property name="coloredWindowControls" type="b" access="read"/>
     <property name="disableGlass" type="b" access="read"/>
+    <property name="effectLevel" type="i" access="read"/>
     <property name="forceFocusNewWindow" type="b" access="read"/>
     <property name="reduceMotion" type="b" access="read"/>
     <property name="systemFont" type="s" access="read"/>
@@ -127,6 +131,9 @@
     </signal>
     <signal name="disableGlassChanged">
         <arg type="b"/>
+    </signal>
+    <signal name="effectLevelChanged">
+        <arg type="i"/>
     </signal>
     <signal name="forceFocusNewWindowChanged">
         <arg type="b"/>

@@ -38,6 +38,11 @@ bool AudioCapture::start(const std::string &target, std::string *error)
             "cutefish-screenrecorder", nullptr);
     if (!target.empty())
         pw_properties_set(properties, PW_KEY_TARGET_OBJECT, target.c_str());
+    else
+        // The default sink's monitor: whatever the desktop is playing. A
+        // stream with no target takes the default input, so one that wants
+        // the desktop's sound names it.
+        pw_properties_set(properties, PW_KEY_TARGET_OBJECT, "default_output.monitor");
 
     pw_thread_loop_lock(m_loop);
     m_stream = pw_stream_new_simple(pw_thread_loop_get_loop(m_loop), "Screen Recording",

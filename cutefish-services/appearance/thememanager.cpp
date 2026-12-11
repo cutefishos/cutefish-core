@@ -50,6 +50,7 @@ ThemeManager::ThemeManager(Settings &settings, dbus::Connection *session, dbus::
     m_reduceTransparency = m_settings.boolValue("Appearance/ReduceTransparency", false);
     m_coloredWindowControls = m_settings.boolValue("Appearance/ColoredWindowControls", false);
     m_disableGlass = m_settings.boolValue("Appearance/DisableGlass", false);
+    m_effectLevel = std::clamp(int(m_settings.intValue("Appearance/EffectLevel", 0)), 0, 2);
     m_forceFocusNewWindow = m_settings.boolValue("Appearance/ForceFocusNewWindow", false);
     m_reduceMotion = m_settings.boolValue("Appearance/ReduceMotion", false);
     m_accentColor = int(m_settings.intValue("Appearance/AccentColor", 0));
@@ -112,6 +113,7 @@ bool ThemeManager::publish()
                 {{"coloredWindowControls"}, {}});
     o.addMethod("setDisableGlass", [this](bool value) { setDisableGlass(value); },
                 {{"disableGlass"}, {}});
+    o.addMethod("setEffectLevel", [this](int32_t value) { setEffectLevel(value); }, {{"effectLevel"}, {}});
     o.addMethod("setForceFocusNewWindow", [this](bool value) { setForceFocusNewWindow(value); },
                 {{"forceFocusNewWindow"}, {}});
     o.addMethod("setReduceMotion", [this](bool value) { setReduceMotion(value); }, {{"reduceMotion"}, {}});
@@ -149,6 +151,7 @@ bool ThemeManager::publish()
     o.addProperty("reduceTransparency", [this] { return reduceTransparency(); });
     o.addProperty("coloredWindowControls", [this] { return coloredWindowControls(); });
     o.addProperty("disableGlass", [this] { return disableGlass(); });
+    o.addProperty("effectLevel", [this] { return int32_t(effectLevel()); });
     o.addProperty("forceFocusNewWindow", [this] { return forceFocusNewWindow(); });
     o.addProperty("reduceMotion", [this] { return reduceMotion(); });
     o.addProperty("systemFont", [this] { return systemFont(); });
@@ -175,6 +178,7 @@ bool ThemeManager::publish()
     o.addSignal("reduceTransparencyChanged", "b");
     o.addSignal("coloredWindowControlsChanged", "b");
     o.addSignal("disableGlassChanged", "b");
+    o.addSignal("effectLevelChanged", "i");
     o.addSignal("forceFocusNewWindowChanged", "b");
     o.addSignal("reduceMotionChanged", "b");
     o.addSignal("accentColorChanged", "i");
@@ -286,6 +290,23 @@ void ThemeManager::setDisableGlass(bool value)
     write("DisableGlass", m_disableGlass);
 
     emitSignal("disableGlassChanged", m_disableGlass);
+}
+
+int ThemeManager::effectLevel() const
+{
+    return m_effectLevel;
+}
+
+void ThemeManager::setEffectLevel(int level)
+{
+    level = std::clamp(level, 0, 2);
+    if (m_effectLevel == level)
+        return;
+
+    m_effectLevel = level;
+    write("EffectLevel", m_effectLevel);
+
+    emitSignal("effectLevelChanged", int32_t(m_effectLevel));
 }
 
 bool ThemeManager::forceFocusNewWindow() const

@@ -55,6 +55,11 @@ public:
     bool disableGlass() const;
     void setDisableGlass(bool value);
 
+    // How much of the desktop effects to keep: 0 the governor decides, 1 full
+    // quality, 2 the cheap forms always.
+    int effectLevel() const;
+    void setEffectLevel(int level);
+
     bool forceFocusNewWindow() const;
     void setForceFocusNewWindow(bool value);
 
@@ -133,6 +138,7 @@ private:
     bool m_reduceTransparency = false;
     bool m_coloredWindowControls = false;
     bool m_disableGlass = false;
+    int m_effectLevel = 0;
     bool m_forceFocusNewWindow = false;
     bool m_reduceMotion = false;
     int m_accentColor = 0;
