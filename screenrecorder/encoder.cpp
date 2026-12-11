@@ -6,11 +6,16 @@
 #include <cstring>
 #include <utility>
 
+#include <fcntl.h>
+
 #include <drm_fourcc.h>
 #include <unistd.h>
 #include <va/va.h>
 #include <va/va_drmcommon.h>
 #include <va/va_vpp.h>
+#include <sys/ioctl.h>
+
+#include <linux/videodev2.h>
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -41,6 +46,12 @@ static constexpr int kSilenceChunk = 4800;
 // Constant quality: screen text stays sharp, and a still screen costs nothing.
 static constexpr int kVaapiQp = 18;
 static constexpr char kX264Crf[] = "18";
+// NVENC's own constant-quality scale; 18 keeps text as sharp as the rest.
+static constexpr int kNvencCq = 18;
+// V4L2 mem2mem devices take quality as a percentage of their peak bitrate;
+// screen content holds up at this share with CQP otherwise unavailable.
+static constexpr int kV4l2Peak = 20'000'000;
+static constexpr int kV4l2QualityPercent = 55;
 // Enough surfaces for what the encoder holds on to, the frame waiting for its
 // duration and the one being converted.
 static constexpr int kSurfacePool = 16;
@@ -94,13 +105,14 @@ static int64_t takeDuration(std::unordered_map<int64_t, int64_t> &durations, int
     return duration;
 }
 
-static AVCodecContext *videoContext(const AVCodec *codec, const Size &size, const AVFormatContext *format)
+static AVCodecContext *videoContext(const AVCodec *codec, const Size &size, const AVFormatContext *format,
+                                    int framerate)
 {
     AVCodecContext *context = avcodec_alloc_context3(codec);
     context->width = size.width();
     context->height = size.height();
     context->time_base = kVideoTimeBase;
-    context->framerate = AVRational {60, 1};
+    context->framerate = AVRational {framerate > 0 ? framerate : 60, 1};
     context->gop_size = 120;
     context->color_range = AVCOL_RANGE_MPEG;
     context->colorspace = AVCOL_SPC_BT709;
@@ -116,6 +128,11 @@ Encoder::Encoder() = default;
 Encoder::~Encoder()
 {
     close();
+}
+
+void Encoder::setFramerate(int fps)
+{
+    m_framerate = std::max(0, fps);
 }
 
 void Encoder::open(const std::string &path, bool audio)
@@ -302,11 +319,25 @@ bool Encoder::openVideo(const Size &size, const std::string &node, std::string *
 {
     m_size = size;
     // Frames on the GPU need the GPU's encoder, on the device they are on.
-    if (!openVaapi(size, node) && (!node.empty() || !openX264(size))) {
-        *error = "no H.264 encoder is available";
-        return false;
+    // VA-API first: it also converts the frames on the GPU. Without it the
+    // other GPU encoders are tried on whatever device the frames are on, then
+    // libx264 on the CPU.
+    if (openVaapi(size, node))
+        return true;
+    if (openNvenc(size, node)) {
+        m_backend = Backend::Nvenc;
+        return true;
     }
-    return true;
+    if (openV4l2m2m(size)) {
+        m_backend = Backend::V4l2m2m;
+        return true;
+    }
+    if (node.empty() && openX264(size)) {
+        m_backend = Backend::X264;
+        return true;
+    }
+    *error = "no H.264 encoder is available";
+    return false;
 }
 
 bool Encoder::startVideo(std::string *error)
@@ -361,21 +392,97 @@ bool Encoder::openVaapi(const Size &size, const std::string &node)
         return false;
     }
 
-    m_video = videoContext(codec, size, m_format);
-    m_video->pix_fmt = AV_PIX_FMT_VAAPI;
-    m_video->hw_frames_ctx = frames;
-    m_video->max_b_frames = 0;
-    m_video->global_quality = kVaapiQp;
-    av_opt_set(m_video->priv_data, "rc_mode", "CQP", 0);
-    if (avcodec_open2(m_video, codec, nullptr) < 0) {
+    // The fixed-function encoder first (Intel's VDEnc, Skylake and newer): the video
+    // engine does all of it and the shader units stay free for the desktop. Older
+    // parts and drivers without it refuse when it is opened, and the general
+    // encoder, which also runs on the shader units, follows.
+    bool lowPower = false;
+    for (const bool tryLowPower : {true, false}) {
+        m_video = videoContext(codec, size, m_format, m_framerate);
+        m_video->pix_fmt = AV_PIX_FMT_VAAPI;
+        m_video->hw_frames_ctx = av_buffer_ref(frames);
+        m_video->max_b_frames = 0;
+        m_video->global_quality = kVaapiQp;
+        av_opt_set(m_video->priv_data, "rc_mode", "CQP", 0);
+        if (tryLowPower)
+            av_opt_set(m_video->priv_data, "low_power", "1", 0);
+        if (avcodec_open2(m_video, codec, nullptr) >= 0) {
+            lowPower = tryLowPower;
+            break;
+        }
         avcodec_free_context(&m_video);
+    }
+    av_buffer_unref(&frames);
+    if (!m_video) {
         av_buffer_unref(&m_hwDevice);
         return false;
     }
     m_swFormat = AV_PIX_FMT_NV12;
     const auto *hardware = reinterpret_cast<AVHWDeviceContext *>(m_hwDevice->data);
     m_display = static_cast<AVVAAPIDeviceContext *>(hardware->hwctx)->display;
-    CF_INFO(cfRecorder).format("encoding with h264_vaapi at {}x{}", size.width(), size.height());
+    CF_INFO(cfRecorder).format("encoding with h264_vaapi{} at {}x{}",
+                               lowPower ? " (fixed-function)" : "", size.width(), size.height());
+    m_backend = Backend::Vaapi;
+    return true;
+}
+
+// NVENC over CUDA: the frames reach it as ordinary pixels, uploaded inside
+// ffmpeg's nvenc wrapper, so the capture keeps working when VA-API is absent
+// (the proprietary driver, or a Mesa build without it). @p node is the render
+// node the frames' DMA-BUFs live on; NVENC accepts frames from any of them.
+bool Encoder::openNvenc(const Size &size, const std::string &node)
+{
+    for (const char *name : {"h264_nvenc", "nvenc_h264"}) {
+        const AVCodec *codec = avcodec_find_encoder_by_name(name);
+        if (!codec)
+            continue;
+        AVDictionary *options = nullptr;
+        AVCodecContext *context = videoContext(codec, size, m_format, m_framerate);
+        context->pix_fmt = AV_PIX_FMT_YUV420P;
+        context->thread_count = 1;
+        // The GPU does the work; one thread drives it, and more only contend.
+        av_opt_set(context->priv_data, "preset", "p4", 0);
+        av_opt_set(context->priv_data, "tune", "ll", 0);
+        av_opt_set(context->priv_data, "rc", "vbr", 0);
+        av_opt_set(context->priv_data, "cq", std::to_string(kNvencCq).c_str(), 0);
+        (void)node;
+        if (avcodec_open2(context, codec, &options) < 0) {
+            av_dict_free(&options);
+            avcodec_free_context(&context);
+            continue;
+        }
+        av_dict_free(&options);
+        m_video = context;
+        m_swFormat = AV_PIX_FMT_YUV420P;
+        CF_INFO(cfRecorder).format("encoding with {} at {}x{}", name, size.width(), size.height());
+        return true;
+    }
+    return false;
+}
+
+// A V4L2 memory-to-memory H.264 encoder: the open-proprietary or vendor
+// driver on SoCs without VA-API — Rockchip, Amlogic, Allwinner, i.MX. ffmpeg's
+// v4l2m2m wrapper owns the device node; the frames reach it as ordinary
+// pixels and it uploads them itself.
+bool Encoder::openV4l2m2m(const Size &size)
+{
+    const AVCodec *codec = avcodec_find_encoder_by_name("h264_v4l2m2m");
+    if (!codec)
+        return false;
+    m_video = videoContext(codec, size, m_format, m_framerate);
+    m_video->pix_fmt = AV_PIX_FMT_YUV420P;
+    m_video->thread_count = 1;
+    // The devices have no constant-quality mode; this share of their peak
+    // keeps screen text legible without starving motion.
+    m_video->bit_rate = kV4l2Peak * kV4l2QualityPercent / 100;
+    m_video->rc_max_rate = kV4l2Peak;
+    m_video->rc_buffer_size = kV4l2Peak / 10;
+    if (avcodec_open2(m_video, codec, nullptr) < 0) {
+        avcodec_free_context(&m_video);
+        return false;
+    }
+    m_swFormat = AV_PIX_FMT_YUV420P;
+    CF_INFO(cfRecorder).format("encoding with h264_v4l2m2m at {}x{}", size.width(), size.height());
     return true;
 }
 
@@ -465,7 +572,11 @@ bool Encoder::convertDmaBuf(const DmaBuf &dmabuf, int buffer, const Rect &crop)
     parameters.output_color_standard = VAProcColorStandardBT709;
     parameters.input_color_properties.color_range = VA_SOURCE_RANGE_FULL;
     parameters.output_color_properties.color_range = VA_SOURCE_RANGE_REDUCED;
-    parameters.filter_flags = VA_FILTER_SCALING_HQ;
+    // The high-quality scaler only where the picture is scaled; at 1:1 the video
+    // enhance engine has colour conversion alone to do.
+    parameters.filter_flags = region.width() == m_fit.width() && region.height() == m_fit.height()
+            ? VA_FILTER_SCALING_FAST
+            : VA_FILTER_SCALING_HQ;
 
     VABufferID parameterBuffer = VA_INVALID_ID;
     if (vaCreateBuffer(m_display, m_vppContext, VAProcPipelineParameterBufferType,
@@ -509,7 +620,7 @@ bool Encoder::openX264(const Size &size)
     if (!codec)
         return false;
 
-    m_video = videoContext(codec, size, m_format);
+    m_video = videoContext(codec, size, m_format, m_framerate);
     m_video->pix_fmt = AV_PIX_FMT_YUV420P;
     m_video->thread_count = 0;
     av_opt_set(m_video->priv_data, "preset", "veryfast", 0);
