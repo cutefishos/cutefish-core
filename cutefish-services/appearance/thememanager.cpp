@@ -9,8 +9,12 @@
 #include "wallpapermanager.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <system_error>
 
 #include "common/language_environment.h"
+#include "base/event_loop.h"
+#include "base/paths.h"
 #include "cutefish/powerprofiles/power_profiles.h"
 
 using namespace cutefish::base;
@@ -81,6 +85,11 @@ ThemeManager::ThemeManager(Settings &settings, dbus::Connection *session, dbus::
         emitSignal("darkModeScheduleChanged", int32_t(schedule));
     }));
     m_darkMode->start();
+
+    const std::string controlsPath = paths::cutefishConfig("window-controls");
+    std::error_code error;
+    std::filesystem::create_directories(std::filesystem::path(controlsPath).parent_path(), error);
+    m_windowControlsWatch = FileWatch::file(controlsPath, [this] { updateGtk3Config(); }, EventLoop::current());
 
     // Update fontconfig after login.
     updateFontConfig();
