@@ -21,10 +21,13 @@ struct AVFrame;
 struct AVStream;
 struct SwsContext;
 
-// H.264 (VA-API, else x264) and AAC into an MP4. Every call runs on the
-// caller's thread, and so do the callbacks. Frames keep the compositor's
-// times; later sizes are letterboxed into the first one. DMA-BUF frames stay
-// on the GPU: VA-API crops and converts them for the encoder.
+// H.264 and AAC into an MP4. Every call runs on the caller's thread, and so
+// do the callbacks. Frames keep the compositor's times; later sizes are
+// letterboxed into the first one. The video encodes on the GPU whenever one
+// of its encoders takes the frames — NVENC, a V4L2 memory-to-memory device,
+// or VA-API, whichever answers first, else libx264 on the CPU. VA-API and
+// V4L2 crop and convert DMA-BUF frames on the GPU; NVENC takes the pixels
+// through its own upload, and CPU frames through the swscale path.
 class Encoder
 {
 public:
@@ -39,6 +42,10 @@ public:
 
     //! Writes to @p path. The video's size is fixed by the first frame.
     void open(const std::string &path, bool audio);
+
+    //! The frame rate the video is capped at, before the first frame; 0 for
+    //! whatever the compositor produces.
+    void setFramerate(int fps);
 
     //! @p crop of @p image, presented at @p presentedNs on CLOCK_MONOTONIC.
     //! @p buffer goes back through onFrameDone once the pixels are read.
@@ -66,6 +73,8 @@ public:
 
 private:
     friend class ScreenRecorderEncoderTest;
+
+    enum class Backend { None, Vaapi, Nvenc, V4l2m2m, X264 };
 
     bool openVideo(const cutefish::base::Size &size, const std::string &node, std::string *error);
     bool startVideo(std::string *error);
@@ -105,6 +114,10 @@ private:
     AVFrame *m_audioFrame = nullptr;
     //! A converted GPU frame waiting for its duration.
     AVFrame *m_pendingHw = nullptr;
+    Backend m_backend = Backend::None;
+    bool openNvenc(const cutefish::base::Size &size, const std::string &node);
+    bool openV4l2m2m(const cutefish::base::Size &size);
+    int m_framerate = 0;
     void *m_display = nullptr;
     unsigned int m_vppConfig = 0;
     unsigned int m_vppContext = 0;

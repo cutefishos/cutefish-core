@@ -30,6 +30,8 @@ Recorder::~Recorder()
 {
     if (m_audio)
         m_audio->stop();
+    if (m_systemAudio)
+        m_systemAudio->stop();
     m_encoderThread.stop();
     m_encoder.reset();
     // Replaced sessions may still be on their way back from the encoder.
@@ -103,7 +105,9 @@ bool Recorder::start(std::string *error)
         toMain([this, ok, error] { onEncoderFinished(ok, error); });
     };
     m_encoderThread.start();
-    m_encoderThread.post([encoder = m_encoder.get(), path = partialPath(), audio = m_options.microphone] {
+    m_encoderThread.post([encoder = m_encoder.get(), path = partialPath(), audio = m_options.microphone,
+                          framerate = m_options.framerate] {
+        encoder->setFramerate(framerate);
         encoder->open(path, audio);
     });
 
@@ -113,17 +117,22 @@ bool Recorder::start(std::string *error)
         return false;
     }
 
-    if (m_options.microphone) {
-        m_audio = std::make_unique<AudioCapture>();
-        m_audio->onSamples = [this](std::vector<float> samples, int64_t capturedNs) {
+    const auto captureAudio = [this](std::unique_ptr<AudioCapture> &capture, const std::string &target) {
+        capture = std::make_unique<AudioCapture>();
+        capture->onSamples = [this](std::vector<float> samples, int64_t capturedNs) {
             m_encoderThread.post([encoder = m_encoder.get(), samples = std::move(samples), capturedNs] {
                 encoder->encodeAudio(samples, capturedNs);
             });
         };
         std::string audioError;
-        if (!m_audio->start(m_options.microphoneTarget, &audioError))
+        if (!capture->start(target, &audioError))
             fprintf(stderr, "cutefish-screenrecorder: %s\n", audioError.c_str());
-    }
+    };
+    if (m_options.microphone)
+        captureAudio(m_audio, m_options.microphoneTarget);
+    if (m_options.systemAudio)
+        // The default sink's monitor: whatever the desktop is playing.
+        captureAudio(m_systemAudio, std::string());
     return true;
 }
 
@@ -172,10 +181,16 @@ void Recorder::stop()
 {
     if (m_stopping || m_done)
         return;
+    if (m_paceTimer) {
+        m_loop.stopTimer(m_paceTimer);
+        m_paceTimer = 0;
+    }
     m_stopping = true;
     const int64_t stopNs = monotonicNs();
     if (m_audio)
         m_audio->stop();
+    if (m_systemAudio)
+        m_systemAudio->stop();
     m_encoderThread.post([encoder = m_encoder.get(), stopNs] { encoder->finish(stopNs); });
 }
 
@@ -192,8 +207,24 @@ void Recorder::dispatch()
 
 void Recorder::captureNext()
 {
-    if (!m_stopping && m_session)
-        m_session->capture();
+    if (m_stopping || !m_session)
+        return;
+    // The frame rate the video is capped at: a frame is asked for only once
+    // its slot has begun, so a lower rate leaves the compositor and the
+    // encoder idle between frames instead of encoding and dropping.
+    if (m_options.framerate > 0 && m_lastCaptureNs >= 0) {
+        const int64_t periodNs = 1000000000 / m_options.framerate;
+        const int64_t waitNs = m_lastCaptureNs + periodNs - monotonicNs();
+        if (waitNs > 0) {
+            m_paceTimer = m_loop.startTimer(std::chrono::nanoseconds(waitNs), false, [this] {
+                m_paceTimer = 0;
+                captureNext();
+            });
+            return;
+        }
+    }
+    m_lastCaptureNs = monotonicNs();
+    m_session->capture();
 }
 
 void Recorder::onFrame(const CaptureSession::Frame &frame)
@@ -251,6 +282,8 @@ void Recorder::onEncoderFinished(bool ok, const std::string &error)
     m_stopping = true;
     if (m_audio)
         m_audio->stop();
+    if (m_systemAudio)
+        m_systemAudio->stop();
 
     std::string message = error;
     std::error_code ignored;
