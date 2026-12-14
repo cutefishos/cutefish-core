@@ -4,8 +4,10 @@
 #include "thememanager.h"
 #include "fontconfigwriter.h"
 #include "gtksettings.h"
+#include "gtkwindowcontrols.h"
 #include "loginbackground.h"
 #include "scheduledfeature.h"
+#include "log.h"
 #include "wallpapermanager.h"
 
 #include <algorithm>
@@ -75,6 +77,7 @@ ThemeManager::ThemeManager(Settings &settings, dbus::Connection *session, dbus::
             settings, ScheduleUtils::currentDateTime);
     m_subscriptions.push_back(m_darkMode->enabledChanged.connect([this](bool darkMode) {
         updateGtk3Config();
+        updateGtkWindowControls();
         emitSignal("darkModeChanged", darkMode);
     }));
     m_subscriptions.push_back(m_darkMode->scheduleChanged.connect([this](int schedule) {
@@ -87,6 +90,7 @@ ThemeManager::ThemeManager(Settings &settings, dbus::Connection *session, dbus::
 
     // GTK on Wayland takes these from gsettings, not settings.ini; sync them at login.
     updateGtk3Config();
+    updateGtkWindowControls();
     ensureGtkCssImports();
 }
 
@@ -255,6 +259,7 @@ void ThemeManager::setColoredWindowControls(bool value)
     m_coloredWindowControls = value;
     write("ColoredWindowControls", m_coloredWindowControls);
 
+    updateGtkWindowControls();
     emitSignal("coloredWindowControlsChanged", m_coloredWindowControls);
 }
 
@@ -426,6 +431,12 @@ void ThemeManager::updateGtk3Config()
     gtk.cursorSize = m_cursorSize;
     gtk.animations = m_powerProfiles->activeProfile() != "power-saver";
     writeGtkSettings(gtk);
+}
+
+void ThemeManager::updateGtkWindowControls()
+{
+    if (!writeGtkWindowControls(gtkWindowControlsDirectory(), isDarkMode(), m_coloredWindowControls))
+        CF_WARNING(services::log()) << "Cannot write the GTK window controls";
 }
 
 void ThemeManager::setFontRendering(bool antialias, const std::string &hintStyle)

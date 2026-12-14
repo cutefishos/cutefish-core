@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.22)
+project(gtk_window_controls_test LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(CutefishToolkit REQUIRED)
+find_package(GTest REQUIRED)
+set(SERVICE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../cutefish-services)
+add_executable(gtk_window_controls_test gtk_window_controls_test.cpp
+    ${SERVICE_DIR}/appearance/gtkwindowcontrols.cpp)
+target_include_directories(gtk_window_controls_test PRIVATE ${SERVICE_DIR}/appearance)
+target_link_libraries(gtk_window_controls_test PRIVATE Cutefish::Toolkit GTest::gtest_main)
+enable_testing()
+add_test(NAME gtk_window_controls_test COMMAND gtk_window_controls_test)
