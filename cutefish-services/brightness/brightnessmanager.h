@@ -63,7 +63,7 @@ private:
         std::chrono::milliseconds fadeDuration{0};
     };
 
-    void rescan();
+    void rescan(bool retry = false);
     std::vector<Display> scanBacklights(const std::vector<std::string> &connected) const;
     std::vector<DdcDisplay> ddcCandidates(const std::vector<std::string> &connected,
                                           const std::vector<Display> &backlights) const;
@@ -95,6 +95,10 @@ private:
     // Watch descriptors by file.
     std::map<std::string, int> m_watches;
     cutefish::base::Timer m_rescanTimer;
+    // Probes again the monitors that did not answer.
+    cutefish::base::Timer m_retryTimer;
+    int m_retries = 0;
+    size_t m_ddcCandidates = 0;
     cutefish::base::Timer m_fadeTimer;
     // Lets logind's late answers know whether the manager is still there.
     std::shared_ptr<char> m_lifetime = std::make_shared<char>();
