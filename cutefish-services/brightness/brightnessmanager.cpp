@@ -96,6 +96,26 @@ static bool isInternalConnector(const std::string &connector)
     return type == "eDP" || type == "LVDS" || type == "DSI";
 }
 
+static bool isInvertedDdcMonitor(const std::string &connector)
+{
+    const auto edid = file::read(DrmDir + connector + "/edid");
+    if (!edid || edid->size() < 12)
+        return false;
+
+    const auto *bytes = reinterpret_cast<const uint8_t *>(edid->data());
+    const uint16_t mfgRaw = (uint16_t(bytes[8]) << 8) | bytes[9];
+    const char mfg[4] = {
+        char(((mfgRaw >> 10) & 0x1f) + 64),
+        char(((mfgRaw >> 5) & 0x1f) + 64),
+        char((mfgRaw & 0x1f) + 64),
+        '\0',
+    };
+    const uint16_t product = uint16_t(bytes[10]) | (uint16_t(bytes[11]) << 8);
+
+    // LEN-V3V5-B-A (M238HCA-L3B) implements DDC/CI VCP 0x10 inverted (0 = max, 100 = off).
+    return std::string_view(mfg) == "LEN" && product == 0xe290;
+}
+
 static int typeRank(const std::string &type)
 {
     if (type == "firmware")
@@ -246,10 +266,12 @@ void BrightnessManager::setDisplayBrightness(const std::string &connector, int v
     display->raw = raw;
 
     // DDC/CI writes are too slow to drive frame by frame.
-    if (display->kind == Kind::Backlight)
+    if (display->kind == Kind::Backlight) {
         startFade(*display, fade);
-    else
-        m_ddcWorker.requestValue(display->device, raw);
+    } else {
+        const int ddcValue = display->inverted ? (display->maximum - raw) : raw;
+        m_ddcWorker.requestValue(display->device, ddcValue);
+    }
 
     notifyIfChanged(*display, oldPercent);
 }
@@ -453,9 +475,12 @@ void BrightnessManager::handleDdcProbed(uint64_t generation, const std::vector<D
         Display display;
         display.connector = entry.connector;
         display.kind = Kind::Ddc;
+        display.inverted = isInvertedDdcMonitor(entry.connector);
         display.device = entry.device;
         display.maximum = entry.maximum;
-        display.raw = entry.value;
+        display.raw = display.inverted
+                ? std::clamp(entry.maximum - entry.value, 0, entry.maximum)
+                : entry.value;
         // A slider write may still be queued; its value is newer than the probe.
         if (const Display *known = find(entry.connector); known && known->device == entry.device)
             display.raw = known->raw;
