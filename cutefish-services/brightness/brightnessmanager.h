@@ -50,6 +50,7 @@ private:
     struct Display {
         std::string connector;
         Kind kind = Kind::Backlight;
+        bool inverted = false;
         std::string device; // backlight name or /dev/i2c-N
         int maximum = 0;
         // The value asked for; a backlight may still be fading towards it.
