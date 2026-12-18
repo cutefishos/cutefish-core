@@ -20,6 +20,52 @@ static std::string gtk3SettingsIniPath()
     return paths::configHome() + "/gtk-3.0/settings.ini";
 }
 
+static std::string windowControlsLayout()
+{
+    const std::string position = file::read(paths::cutefishConfig("window-controls"))
+                                         .value_or("left\n");
+    return position == "right\n" || position == "right"
+            ? ":minimize,maximize,close" : "close,minimize,maximize:";
+}
+
+static void writeGtkDecorationLayout(const std::string &layout)
+{
+    const std::string path = gtk3SettingsIniPath();
+    const auto contents = file::read(path);
+    if (!contents) {
+        CF_WARNING(services::log()) << "Cannot read" << path;
+        return;
+    }
+
+    std::vector<std::string> lines;
+    bool inSettings = false;
+    bool found = false;
+    for (const std::string &line : split(*contents, '\n')) {
+        if (line == "[Settings]")
+            inSettings = true;
+        else if (!line.empty() && line.front() == '[')
+            inSettings = false;
+
+        if (inSettings && line.starts_with("gtk-decoration-layout=")) {
+            if (found)
+                continue;
+            lines.push_back("gtk-decoration-layout=" + layout);
+            found = true;
+            continue;
+        }
+        lines.push_back(line);
+    }
+
+    if (!found) {
+        CF_WARNING(services::log()) << "Cannot find gtk-decoration-layout in" << path;
+        return;
+    }
+    while (!lines.empty() && lines.back().empty())
+        lines.pop_back();
+    if (!file::writeAtomically(path, join(lines, "\n") + "\n"))
+        CF_WARNING(services::log()) << "Cannot write" << path;
+}
+
 void writeGtkSettings(const GtkSettings &gtk)
 {
     const std::string fontName = gtk.fontFamily + ' ' + number(gtk.fontPointSize, 'g', -1);
@@ -31,10 +77,6 @@ void writeGtkSettings(const GtkSettings &gtk)
     // leaves out. On Wayland the keyfile below overrides every key the schema covers.
     {
         Settings settings(gtk3SettingsIniPath());
-        for (const std::string &key : settings.childKeys())
-            settings.remove(key);
-        for (const std::string &group : settings.childGroups())
-            settings.remove(group);
         settings.setValue("Settings/gtk-font-name", fontName);
         settings.setValue("Settings/gtk-xft-antialias", gtk.fontAntialias ? 1 : 0);
         settings.setValue("Settings/gtk-xft-hinting", gtk.fontHintStyle != "hintnone" ? 1 : 0);
@@ -46,9 +88,11 @@ void writeGtkSettings(const GtkSettings &gtk)
         settings.setValue("Settings/gtk-cursor-theme-size", gtk.cursorSize);
         settings.setValue("Settings/gtk-enable-animations", gtk.animations);
         settings.setValue("Settings/gtk-theme-name", gtkTheme);
-        settings.setValue("Settings/gtk-decoration-layout", "close,minimize,maximize:");
+        settings.setValue("Settings/gtk-decoration-layout", windowControlsLayout());
         settings.sync();
     }
+    // GTK's settings.ini expects this string without QSettings' surrounding quotes.
+    writeGtkDecorationLayout(windowControlsLayout());
 
     // GTK on Wayland ignores settings.ini for keys the schema covers and picks up keyfile
     // changes through GLib's file monitor.
@@ -69,7 +113,7 @@ void writeGtkSettings(const GtkSettings &gtk)
             {"enable-animations", gtk.animations},
     });
     gsettings::writeGroup("org/gnome/desktop/wm/preferences", {
-            {"button-layout", std::string("close,minimize,maximize:")},
+            {"button-layout", windowControlsLayout()},
     });
 }
 
