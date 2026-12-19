@@ -27,6 +27,7 @@ static constexpr size_t kMaxClipboardBytes = 64 * 1024 * 1024;
 static constexpr size_t kMaxFormats = 128;
 static constexpr auto kTransferTimeout = 5000ms;
 static constexpr const char *kPasswordHint = "x-kde-passwordManagerHint";
+static constexpr const char *kMarker = "application/x-cutefish-clipboard";
 
 
 static void destroyProxy(wl_proxy *&proxy, uint32_t opcode)
@@ -244,9 +245,12 @@ public:
             selection = std::move(it->second);
             pending.erase(it);
         }
-        if (!selection || selection->tooManyFormats
-            || std::find(selection->formats.begin(), selection->formats.end(), kPasswordHint)
-                    != selection->formats.end()) {
+        // A marked selection is this service's own or the VM agent's: neither is read again.
+        const auto offers = [this](const char *format) {
+            return std::find(selection->formats.begin(), selection->formats.end(), format)
+                    != selection->formats.end();
+        };
+        if (!selection || selection->tooManyFormats || offers(kPasswordHint) || offers(kMarker)) {
             q->dataChanged.emit();
             return;
         }

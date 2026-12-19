@@ -22,6 +22,7 @@ class PowerSupply;
 class ProxyService;
 class SoftwareUpdate;
 class ThemeManager;
+class VdAgent;
 class WaylandIdle;
 
 namespace cutefish::base::dbus {
@@ -55,6 +56,7 @@ private:
     std::unique_ptr<BatteryWarning> m_batteryWarning;
     std::unique_ptr<Language> m_language;
     std::unique_ptr<Clipboard> m_clipboard;
+    std::unique_ptr<VdAgent> m_vdAgent;
     std::unique_ptr<PowerManager> m_powerManager;
     std::unique_ptr<NightLight> m_nightLight;
     std::unique_ptr<PermissionManager> m_permissionManager;

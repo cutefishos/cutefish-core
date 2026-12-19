@@ -10,6 +10,7 @@ pkg_check_modules(ServicesIcu REQUIRED IMPORTED_TARGET icu-uc)
 
 add_subdirectory(clipboard)
 add_subdirectory(idle)
+add_subdirectory(vdagent)
 
 file(READ appearance/fontconfig.conf FONTCONFIG_TEMPLATE)
 configure_file(appearance/fontconfig_template.h.in ${CMAKE_CURRENT_BINARY_DIR}/fontconfig_template.h @ONLY)
@@ -96,6 +97,7 @@ target_link_libraries(${TARGET} PRIVATE
         cutefish-core-common
         cutefish-clipboard-backend
         cutefish-idle-backend
+        cutefish-vdagent-backend
         PkgConfig::ServicesSystemd
         PkgConfig::ServicesFontconfig
         PkgConfig::ServicesIcu

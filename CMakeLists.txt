@@ -21,6 +21,7 @@ add_subdirectory(session)
 add_subdirectory(screenrecorder)
 add_subdirectory(polkit-agent)
 add_subdirectory(cutefish-services)
+add_subdirectory(vdagentd)
 
 cutefish_add_translations(cutefish-core SOURCES cutefish-services session
                           DESKTOP_FILES session/cutefish-wayland.desktop)

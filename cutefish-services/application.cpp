@@ -17,6 +17,7 @@
 #include "power/powermanager.h"
 #include "proxy/proxyservice.h"
 #include "softwareupdate/softwareupdate.h"
+#include "vdagent/vdagent.h"
 
 #include "base/dbus.h"
 #include "base/paths.h"
@@ -78,6 +79,7 @@ Application::Application()
                 std::vector<std::string> {locale});
     };
     m_clipboard = std::make_unique<Clipboard>();
+    m_vdAgent = std::make_unique<VdAgent>();
     m_powerManager = std::make_unique<PowerManager>(m_powerSupply.get(), m_brightnessManager.get(),
                                                     m_idle.get(), m_settings, m_session, m_system);
     m_nightLight = std::make_unique<NightLight>(m_settings);

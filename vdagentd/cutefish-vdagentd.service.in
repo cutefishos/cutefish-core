@@ -1,0 +1,41 @@
+[Unit]
+Description=Cutefish SPICE agent: pointer and clipboard for virtual machines
+ConditionPathExists=/dev/virtio-ports/com.redhat.spice.0
+
+[Service]
+Type=simple
+ExecStart=@CMAKE_INSTALL_FULL_LIBEXECDIR@/cutefish-vdagentd
+Restart=on-failure
+RestartSec=5
+# No pointer device: stay away from the port instead of opening it again and again.
+RestartPreventExitStatus=78
+RuntimeDirectory=cutefish
+RuntimeDirectoryMode=0755
+# The pointer device and the agent port; nothing else.
+DevicePolicy=closed
+DeviceAllow=/dev/uinput rw
+DeviceAllow=/dev/virtio-ports/com.redhat.spice.0 rw
+DeviceAllow=char-virtio-portsdev rw
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target
