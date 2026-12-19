@@ -16,6 +16,7 @@
 #include "power.h"
 
 // STL
+#include <algorithm>
 #include <filesystem>
 #include <optional>
 
@@ -125,6 +126,19 @@ Application::~Application()
     // Deleted here, while the loop still exists, the process manager stops
     // what it started and removes its Xwayland readiness directory.
     m_processManager.reset();
+
+    // The user manager can outlive the desktop that exported these settings.
+    const auto environment = getSystemdEnvironment();
+    if (environment && std::ranges::find(*environment, "XDG_CURRENT_DESKTOP=Cutefish") != environment->end()) {
+        std::vector<std::string> args{"--user", "unset-environment"};
+        for (const std::string assignment : {"GSETTINGS_BACKEND=keyfile", "QT_QPA_PLATFORMTHEME=cutefish",
+                                             "QT_QPA_UPDATE_IDLE_TIME=10", "DESKTOP_SESSION=Cutefish",
+                                             "XDG_SESSION_DESKTOP=Cutefish", "XDG_CURRENT_DESKTOP=Cutefish"}) {
+            if (std::ranges::find(*environment, assignment) != environment->end())
+                args.push_back(assignment.substr(0, assignment.find('=')));
+        }
+        runSync("systemctl", args);
+    }
     if (m_terminationWatch)
         m_loop.unwatch(m_terminationWatch);
 }
