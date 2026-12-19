@@ -18,7 +18,7 @@ add_custom_command(OUTPUT ${header} ${code}
     COMMAND ${CLIPBOARD_SCANNER} private-code ${xml} ${code}
     DEPENDS ${xml} VERBATIM)
 add_library(cutefish-clipboard-backend STATIC
-    clipboard.cpp clipboard.h waylandclipboard.cpp waylandclipboard.h ${header} ${code})
+    clipboard.cpp clipboard.h pipetransfer.cpp pipetransfer.h waylandclipboard.cpp waylandclipboard.h ${header} ${code})
 set_target_properties(cutefish-clipboard-backend PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 target_include_directories(cutefish-clipboard-backend PRIVATE ${CLIPBOARD_GENERATED_DIR})
 target_link_libraries(cutefish-clipboard-backend PUBLIC Cutefish::ToolkitBase
