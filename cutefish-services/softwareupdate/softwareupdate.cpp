@@ -80,12 +80,15 @@ bool SoftwareUpdate::publish()
         }
         if (m_updates->isBusy())
             return;
-        m_backgroundCheck = false;
+        m_check = Check::Manual;
         m_updates->check(true);
     });
     m_object->addMethod("update", [this] {
-        if (m_updates)
-            m_updates->update(true);
+        if (!m_updates || m_updates->state() != Updates::State::Available)
+            return;
+        // A repository can retire the listed versions between checks.
+        m_check = Check::BeforeUpdate;
+        m_updates->check(true);
     });
     m_object->addMethod("cancel", [this] {
         if (m_updates)
@@ -107,7 +110,7 @@ void SoftwareUpdate::checkIfDue()
     const int64_t lastCheck = m_settings.intValue(kLastCheckKey, 0);
     if (std::time(nullptr) - lastCheck < kCheckAge)
         return;
-    m_backgroundCheck = true;
+    m_check = Check::Background;
     m_updates->checkInBackground();
 }
 
@@ -140,8 +143,11 @@ void SoftwareUpdate::updatesChanged()
 {
     if (!m_object)
         return;
+    // Available precedes checkFinished, which starts the install immediately.
+    if (m_check == Check::BeforeUpdate && m_updates->state() == Updates::State::Available)
+        return;
     const std::string state = stateName();
-    if (state != m_announcedState) {
+    if (state != m_announcedState || state == "available") {
         m_announcedState = state;
         m_object->emitPropertiesChanged({"state", "updates", "phase", "progress", "canCancel", "error"});
     } else {
@@ -151,12 +157,16 @@ void SoftwareUpdate::updatesChanged()
 
 void SoftwareUpdate::checkFinished(bool success)
 {
-    const bool background = std::exchange(m_backgroundCheck, false);
+    const Check check = std::exchange(m_check, Check::Manual);
     if (!success)
         return;
     m_settings.setValue(kLastCheckKey, int64_t(std::time(nullptr)));
     m_settings.sync();
-    if (background && m_updates->state() == Updates::State::Available)
+    if (m_updates->state() != Updates::State::Available)
+        return;
+    if (check == Check::BeforeUpdate)
+        m_updates->update(true);
+    else if (check == Check::Background)
         notifyUpdates();
 }
 

@@ -48,6 +48,12 @@ public:
     std::function<std::string()> bootId;
 
 private:
+    enum class Check {
+        Manual,
+        Background,
+        BeforeUpdate,
+    };
+
     void findPackageKit();
     void start();
     void updatesChanged();
@@ -69,9 +75,8 @@ private:
     Notification m_installedNotification;
     std::vector<cutefish::base::Subscription> m_subscriptions;
     cutefish::base::Timer m_timer;
-    bool m_backgroundCheck = false;
-    // The list goes out with a change of state only, not with every step
-    // of an update.
+    Check m_check = Check::Manual;
+    // A background check can replace the list without leaving "available".
     std::string m_announcedState;
 };
 

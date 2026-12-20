@@ -101,6 +101,7 @@ public:
         {5, "tzdata;2026f-0+deb13u1;all;debian-stable-updates", "time zone and daylight-saving time data"},
         {8, "openssl;3.5.4-1~deb13u2;amd64;debian-security", "Secure Sockets Layer toolkit"},
     };
+    std::vector<std::string> requestedIds;
     bool failRefresh = false;
     // Leaves an update running until finishUpdate() or Cancel.
     bool holdUpdate = false;
@@ -142,8 +143,9 @@ private:
             transaction->emitSignal("Packages", updates);
             transaction->emitSignal("Finished", uint32_t(1), uint32_t(10));
         });
-        object->addMethod("UpdatePackages", [this, path](uint64_t, const std::vector<std::string> &) {
+        object->addMethod("UpdatePackages", [this, path](uint64_t, const std::vector<std::string> &ids) {
             calls.push_back("UpdatePackages");
+            requestedIds = ids;
             m_held = path;
             heldObject()->emitPropertiesChanged({"Status", "Percentage", "AllowCancel"});
             if (!holdUpdate)
@@ -168,6 +170,8 @@ private:
 class SoftwareUpdateTest : public testing::Test
 {
 protected:
+    using Entries = std::vector<std::tuple<std::string, std::string, std::string>>;
+
     void SetUp() override
     {
         char directory[] = "/tmp/softwareupdate-test-XXXXXX";
@@ -211,7 +215,6 @@ protected:
         });
         testsupport::waitFor(loop, [&] { return reply.has_value(); });
         const std::optional<dbus::Variant> value = reply ? reply->value<dbus::Variant>() : std::nullopt;
-        using Entries = std::vector<std::tuple<std::string, std::string, std::string>>;
         return value ? value->get<Entries>().value_or(Entries()).size() : 0;
     }
 
@@ -220,6 +223,11 @@ protected:
     {
         const auto it = m_properties.find("state");
         return it == m_properties.end() ? std::string() : it->second.value<std::string>();
+    }
+
+    Entries announcedUpdates()
+    {
+        return m_properties.at("updates").value<Entries>();
     }
 
     // Asks the service, which answers on this thread, so the call cannot block.
@@ -306,6 +314,19 @@ TEST_F(SoftwareUpdateTest, ADueCheckAnnouncesTheUpdates)
     ASSERT_TRUE(testsupport::waitFor(loop, [&] { return settingsOpened == 1; }));
 }
 
+TEST_F(SoftwareUpdateTest, ABackgroundCheckPublishesNewVersionsWhileUpdatesStayAvailable)
+{
+    start();
+    ASSERT_TRUE(settlesIn("available"));
+    ASSERT_EQ(announcedUpdates().size(), 2u);
+    fakes.updates = {{5, "tzdata;2026g-0+deb13u1;all;debian-stable-updates", "time zone data"}};
+    service->checkIfDue();
+    ASSERT_TRUE(testsupport::waitFor(loop, [&] { return announcedUpdates().size() == 1; }));
+    EXPECT_EQ(state(), "available");
+    const auto updates = announcedUpdates();
+    EXPECT_EQ(std::get<1>(updates.front()), "2026g-0+deb13u1");
+}
+
 TEST_F(SoftwareUpdateTest, ADayAfterTheLastCheckItChecksAgain)
 {
     settings->setValue("SoftwareUpdate/LastCheck", int64_t(std::time(nullptr) - 3600));
@@ -341,9 +362,14 @@ TEST_F(SoftwareUpdateTest, AnInstallSuggestsARestart)
 {
     start();
     ASSERT_TRUE(settlesIn("available"));
+    const std::string current = "tzdata;2026g-0+deb13u1;all;debian-stable-updates";
+    fakes.updates = {{5, current, "time zone and daylight-saving time data"}};
     ASSERT_TRUE(call("update"));
     ASSERT_TRUE(settlesIn("restart"));
-    EXPECT_EQ(fakes.calls, (std::vector<std::string> {"GetUpdates", "UpdatePackages", "GetUpdates"}));
+    EXPECT_EQ(fakes.calls, (std::vector<std::string> {"GetUpdates", "RefreshCache", "GetUpdates",
+                                                     "UpdatePackages", "GetUpdates"}));
+    EXPECT_EQ(fakes.requestedIds, (std::vector<std::string> {current}));
+    EXPECT_TRUE(settings->contains("SoftwareUpdate/LastCheck"));
     EXPECT_EQ(settings->stringValue("SoftwareUpdate/RestartBoot"), "boot-a");
     ASSERT_TRUE(testsupport::waitFor(loop, [&] { return fakes.notices.size() == 1; }));
     EXPECT_EQ(fakes.notices[0].summary, "Updates Installed");
@@ -352,6 +378,37 @@ TEST_F(SoftwareUpdateTest, AnInstallSuggestsARestart)
 
     ASSERT_TRUE(call("restart"));
     ASSERT_TRUE(called("reboot"));
+}
+
+TEST_F(SoftwareUpdateTest, NothingToInstallAfterRefreshing)
+{
+    start();
+    ASSERT_TRUE(settlesIn("available"));
+    fakes.updates.clear();
+    ASSERT_TRUE(call("update"));
+    ASSERT_TRUE(settlesIn("up-to-date"));
+    EXPECT_EQ(fakes.calls, (std::vector<std::string> {"GetUpdates", "RefreshCache", "GetUpdates"}));
+    EXPECT_FALSE(settings->contains("SoftwareUpdate/RestartBoot"));
+    EXPECT_TRUE(fakes.notices.empty());
+}
+
+TEST_F(SoftwareUpdateTest, AFailedRefreshDoesNotInstallOrLeaveAnInstallPending)
+{
+    start();
+    ASSERT_TRUE(settlesIn("available"));
+    fakes.failRefresh = true;
+    ASSERT_TRUE(call("update"));
+    ASSERT_TRUE(settlesIn("error"));
+    EXPECT_EQ(read("error"), "No network connection");
+    EXPECT_EQ(fakes.calls, (std::vector<std::string> {"GetUpdates", "RefreshCache"}));
+    EXPECT_FALSE(settings->contains("SoftwareUpdate/LastCheck"));
+
+    fakes.failRefresh = false;
+    ASSERT_TRUE(call("check"));
+    ASSERT_TRUE(settlesIn("available"));
+    settle();
+    EXPECT_TRUE(fakes.requestedIds.empty());
+    EXPECT_TRUE(fakes.notices.empty());
 }
 
 TEST_F(SoftwareUpdateTest, TheSuggestionLastsUntilTheNextBoot)
@@ -379,7 +436,8 @@ TEST_F(SoftwareUpdateTest, SettingsStopsAnUpdate)
     ASSERT_TRUE(called("UpdatePackages"));
     ASSERT_TRUE(call("cancel"));
     ASSERT_TRUE(settlesIn("available"));
-    EXPECT_EQ(fakes.calls, (std::vector<std::string> {"GetUpdates", "UpdatePackages", "Cancel"}));
+    EXPECT_EQ(fakes.calls, (std::vector<std::string> {"GetUpdates", "RefreshCache", "GetUpdates",
+                                                     "UpdatePackages", "Cancel"}));
     EXPECT_EQ(read("error"), "");
     EXPECT_EQ(updateCount(), 2u);
     EXPECT_FALSE(settings->contains("SoftwareUpdate/RestartBoot"));
