@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(cutefish-vdagent LANGUAGES C CXX)
     find_package(CutefishToolkit REQUIRED)
+    find_package(CutefishClients REQUIRED COMPONENTS display)
 endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(VdAgentWayland REQUIRED IMPORTED_TARGET wayland-client)
@@ -34,4 +35,4 @@ set_target_properties(cutefish-vdagent-backend PROPERTIES CXX_STANDARD 20 CXX_ST
 target_include_directories(cutefish-vdagent-backend PRIVATE ${VDAGENT_GENERATED_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(cutefish-vdagent-backend PUBLIC cutefish-vdagent-logic
-    PRIVATE cutefish-clipboard-backend PkgConfig::VdAgentWayland)
+    PRIVATE Cutefish::DisplayClient cutefish-clipboard-backend PkgConfig::VdAgentWayland)

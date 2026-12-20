@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "agentserver.h"
-#include "displaysize.h"
+#include "base/timer.h"
 #include "relay.h"
 #include "sessionaccess.h"
 #include "uinputpointer.h"
@@ -34,7 +34,6 @@ public:
     int start();
 
 private:
-    void refreshDisplay();
     void receiveFromHost(const char *bytes, size_t size);
 
     std::unique_ptr<VdAgentChannel> m_port;
@@ -43,7 +42,7 @@ private:
     SessionMonitor m_sessions;
     UinputPointer m_pointer;
     vdagent::ChunkReader m_reader;
-    DisplaySize m_size;
+    cutefish::base::Timer m_displayTimer;
     udev *m_udev = nullptr;
     udev_monitor *m_drmMonitor = nullptr;
     int m_drmWatch = 0;

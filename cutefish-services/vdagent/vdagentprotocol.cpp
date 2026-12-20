@@ -130,6 +130,26 @@ std::string encodeMessage(uint32_t type, std::string_view data)
     return out;
 }
 
+std::string sessionDisplaySize(int width, int height)
+{
+    std::string data;
+    append32(data, width);
+    append32(data, height);
+    return encodeMessage(kSessionDisplaySize, data);
+}
+
+std::optional<DisplaySize> parseSessionDisplaySize(std::string_view data)
+{
+    if (data.size() != 8)
+        return std::nullopt;
+    const uint32_t width = read32(data.data());
+    const uint32_t height = read32(data.data() + 4);
+    // Each absolute axis needs distinct endpoints.
+    if (width < 2 || height < 2 || width > 65536 || height > 65536)
+        return std::nullopt;
+    return DisplaySize {int(width), int(height)};
+}
+
 void Capabilities::set(uint32_t capability)
 {
     const size_t word = capability / 32;

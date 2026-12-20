@@ -7,13 +7,9 @@
 #include <string>
 #include <string_view>
 
-struct DisplaySize
-{
-    int width = 0;
-    int height = 0;
+#include "vdagentprotocol.h"
 
-    bool operator==(const DisplaySize &) const = default;
-};
+using vdagent::DisplaySize;
 
 // "1280x800", or "1280x800i" and the like; nothing for anything else.
 std::optional<DisplaySize> parseMode(std::string_view line);

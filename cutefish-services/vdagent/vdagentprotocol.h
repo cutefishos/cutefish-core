@@ -85,6 +85,20 @@ private:
 // One message as the chunks that carry it.
 std::string encodeMessage(uint32_t type, std::string_view data);
 
+// Private to the session socket. The host never sends or receives this message.
+constexpr uint32_t kSessionDisplaySize = 0x80000001;
+
+struct DisplaySize
+{
+    int width = 0;
+    int height = 0;
+
+    bool operator==(const DisplaySize &) const = default;
+};
+
+std::string sessionDisplaySize(int width, int height);
+std::optional<DisplaySize> parseSessionDisplaySize(std::string_view data);
+
 class Capabilities
 {
 public:

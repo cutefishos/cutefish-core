@@ -28,6 +28,8 @@ void PointerTranslator::setSize(int width, int height)
 {
     m_width = width;
     m_height = height;
+    // A replacement device has no pressed buttons. Wheel pulses still belong to the host.
+    m_buttons &= kWheelUp | kWheelDown;
 }
 
 std::vector<InputEvent> PointerTranslator::translate(const PointerState &state)

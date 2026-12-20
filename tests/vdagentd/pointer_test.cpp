@@ -66,6 +66,17 @@ TEST(Pointer, ButtonsReportTransitionsOnly)
     EXPECT_NE(std::find(events.begin(), events.end(), InputEvent {EV_KEY, BTN_EXTRA, 1}), events.end());
 }
 
+TEST(Pointer, AReplacementDeviceReceivesHeldButtonsWithoutRepeatingAWheelPulse)
+{
+    PointerTranslator pointer;
+    pointer.setSize(1280, 800);
+    pointer.translate({10, 20, kButtonLeft | kWheelUp, 0});
+    pointer.setSize(3000, 1920);
+    const auto events = pointer.translate({1400, 900, kButtonLeft | kWheelUp, 0});
+    EXPECT_NE(std::find(events.begin(), events.end(), InputEvent {EV_KEY, BTN_LEFT, 1}), events.end());
+    EXPECT_TRUE(std::none_of(events.begin(), events.end(), [](const InputEvent &e) { return e.type == EV_REL; }));
+}
+
 TEST(Pointer, WheelFiresOncePerPulse)
 {
     PointerTranslator pointer;

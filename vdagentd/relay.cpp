@@ -32,9 +32,15 @@ void VdAgentRelay::start()
     announce(true);
 }
 
-void VdAgentRelay::setDisplaySize(int width, int height)
+void VdAgentRelay::refreshDisplay(std::optional<DisplaySize> preferred)
 {
-    m_pointer.setSize(width, height);
+    if (preferred)
+        m_preferredSize = *preferred;
+    const DisplaySize size = m_sessionSize.value_or(m_preferredSize);
+    if (size.width == m_pointer.width() && size.height == m_pointer.height())
+        return;
+    if (m_output.createPointer(size.width, size.height))
+        m_pointer.setSize(size.width, size.height);
 }
 
 void VdAgentRelay::hostReset()
@@ -92,6 +98,14 @@ void VdAgentRelay::agentMessage(const Message &message)
     if (!m_agent)
         return;
     switch (message.type) {
+    case kSessionDisplaySize: {
+        const auto size = parseSessionDisplaySize(message.data);
+        if (size && size != m_sessionSize) {
+            m_sessionSize = size;
+            m_output.displayChanged();
+        }
+        return;
+    }
     case ClipboardGrab:
         m_guestGrabbed = true;
         break;
@@ -120,6 +134,10 @@ void VdAgentRelay::agentDisconnected()
     if (!m_agent)
         return;
     m_agent = false;
+    if (m_sessionSize) {
+        m_sessionSize.reset();
+        m_output.displayChanged();
+    }
     if (m_guestGrabbed) {
         m_guestGrabbed = false;
         m_output.toHost(clipboardRelease(hostHasSelection()));

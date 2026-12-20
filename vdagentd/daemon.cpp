@@ -3,6 +3,7 @@
 
 #include "daemon.h"
 
+#include <chrono>
 #include <fcntl.h>
 #include <libudev.h>
 #include <sys/epoll.h>
@@ -10,6 +11,7 @@
 
 #include "base/event_loop.h"
 #include "base/logging.h"
+#include "displaysize.h"
 
 
 static constexpr char kAgentPort[] = "/dev/virtio-ports/com.redhat.spice.0";
@@ -30,6 +32,8 @@ VdAgentDaemon::VdAgentDaemon()
 
 VdAgentDaemon::~VdAgentDaemon()
 {
+    if (m_server)
+        m_server->onDisconnected = nullptr;
     if (m_drmWatch)
         cutefish::base::EventLoop::current()->unwatch(m_drmWatch);
     if (m_drmMonitor)
@@ -63,6 +67,25 @@ int VdAgentDaemon::start()
     };
     output.input = [this](const std::vector<InputEvent> &events) {
         m_pointer.write(events);
+    };
+    m_displayTimer.setSingleShot(true);
+    m_displayTimer.onTimeout = [this] {
+        m_relay->refreshDisplay(readDisplaySize());
+    };
+    output.displayChanged = [this] {
+        // Bound device recreation even if a session floods the socket with mode changes.
+        if (!m_displayTimer.isActive())
+            m_displayTimer.start(std::chrono::milliseconds(100));
+    };
+    output.createPointer = [this](int width, int height) {
+        if (!m_pointer.create(width, height)) {
+            // Holding the port without a pointer would leave the host's pointer dead.
+            CF_WARNING(log()) << "Cannot create the uinput pointer; giving the port up";
+            cutefish::base::EventLoop::current()->quit(kPointerFailure);
+            return false;
+        }
+        CF_INFO(log()) << "Display size" << width << "x" << height;
+        return true;
     };
     m_relay = std::make_unique<VdAgentRelay>(std::move(output));
 
@@ -102,32 +125,17 @@ int VdAgentDaemon::start()
                     udev_monitor_get_fd(m_drmMonitor), EPOLLIN, [this](uint32_t) {
                         while (udev_device *device = udev_monitor_receive_device(m_drmMonitor))
                             udev_device_unref(device);
-                        refreshDisplay();
+                        m_relay->refreshDisplay(readDisplaySize());
                     });
         }
     }
-    refreshDisplay();
+    m_relay->refreshDisplay(readDisplaySize());
     if (!m_pointer.isCreated()) {
         CF_WARNING(log()) << "No pointer device; giving the port up";
         return kPointerFailure;
     }
     m_relay->start();
     return 0;
-}
-
-void VdAgentDaemon::refreshDisplay()
-{
-    const auto size = readDisplaySize();
-    if (!size || *size == m_size)
-        return;
-    m_size = *size;
-    CF_INFO(log()) << "Display size" << m_size.width << "x" << m_size.height;
-    m_relay->setDisplaySize(m_size.width, m_size.height);
-    if (!m_pointer.create(m_size.width, m_size.height)) {
-        // Holding the port without a pointer would leave the host's pointer dead.
-        CF_WARNING(log()) << "Cannot create the uinput pointer; giving the port up";
-        cutefish::base::EventLoop::current()->quit(kPointerFailure);
-    }
 }
 
 void VdAgentDaemon::receiveFromHost(const char *bytes, size_t size)

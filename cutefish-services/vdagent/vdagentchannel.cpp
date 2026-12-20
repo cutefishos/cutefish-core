@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 #include "base/event_loop.h"
+#include "base/file.h"
 
 using namespace std::chrono_literals;
 
@@ -78,7 +79,7 @@ void VdAgentChannel::write(std::string bytes)
 void VdAgentChannel::flush()
 {
     while (m_fd >= 0 && !m_output.empty()) {
-        const ssize_t n = ::write(m_fd, m_output.data(), m_output.size());
+        const ssize_t n = cutefish::base::file::writeWithoutSigpipe(m_fd, m_output.data(), m_output.size());
         if (n > 0) {
             m_output.erase(0, size_t(n));
         } else if (n < 0 && errno == EINTR) {

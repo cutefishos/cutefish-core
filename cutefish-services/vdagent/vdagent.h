@@ -5,12 +5,17 @@
 
 #include <memory>
 
+#include "base/signal.h"
+
+namespace cutefish::display {
+class DisplayClient;
+}
+
 class VdAgentBridge;
 class VdAgentChannel;
 class WaylandGuestClipboard;
 
-// Shares the clipboard with the host of a virtual machine through cutefish-vdagentd,
-// which owns the SPICE agent channel. Does nothing where the channel is absent.
+// Reports the scanout size and shares the clipboard through cutefish-vdagentd.
 class VdAgent
 {
 public:
@@ -21,7 +26,11 @@ public:
     VdAgent &operator=(const VdAgent &) = delete;
 
 private:
+    void sendDisplaySize();
+
     std::unique_ptr<WaylandGuestClipboard> m_clipboard;
     std::unique_ptr<VdAgentChannel> m_channel;
     std::unique_ptr<VdAgentBridge> m_bridge;
+    std::unique_ptr<cutefish::display::DisplayClient> m_display;
+    cutefish::base::Subscription m_displayChanged;
 };

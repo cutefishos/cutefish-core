@@ -16,7 +16,7 @@ protected:
     RelayTest()
         : relay(makeOutput())
     {
-        relay.setDisplaySize(1280, 800);
+        relay.refreshDisplay(preferred);
     }
 
     VdAgentRelay::Output makeOutput()
@@ -25,6 +25,11 @@ protected:
         output.toHost = [this](std::string bytes) { collect(hostReader, bytes, toHost); };
         output.toAgent = [this](std::string bytes) { collect(agentReader, bytes, toAgent); };
         output.input = [this](const std::vector<InputEvent> &events) { input.push_back(events); };
+        output.displayChanged = [this] { relay.refreshDisplay(preferred); };
+        output.createPointer = [this](int width, int height) {
+            devices.push_back({width, height});
+            return true;
+        };
         return output;
     }
 
@@ -51,6 +56,19 @@ protected:
             relay.agentMessage(message);
     }
 
+    void expectPosition(uint32_t x, uint32_t y, int expectedX, int expectedY)
+    {
+        std::string state(13, '\0');
+        std::memcpy(state.data(), &x, 4);
+        std::memcpy(state.data() + 4, &y, 4);
+        const size_t previous = input.size();
+        host(encodeMessage(MouseState, state));
+        ASSERT_EQ(input.size(), previous + 1);
+        ASSERT_GE(input.back().size(), 2u);
+        EXPECT_EQ(input.back()[0].value, expectedX);
+        EXPECT_EQ(input.back()[1].value, expectedY);
+    }
+
     static Capabilities announced(const Message &message)
     {
         EXPECT_EQ(message.type, uint32_t(AnnounceCapabilities));
@@ -71,6 +89,8 @@ protected:
     std::vector<Message> toHost;
     std::vector<Message> toAgent;
     std::vector<std::vector<InputEvent>> input;
+    std::optional<DisplaySize> preferred = DisplaySize {1280, 800};
+    std::vector<DisplaySize> devices;
 };
 
 } // namespace
@@ -181,7 +201,7 @@ TEST_F(RelayTest, ClipboardMessagesAreRelayedBothWaysWhileAnAgentIsConnected)
     EXPECT_EQ(toHost[1].type, uint32_t(Clipboard));
 }
 
-TEST_F(RelayTest, AgentMessagesOtherThanClipboardAreDropped)
+TEST_F(RelayTest, OnlyClipboardMessagesReachTheHost)
 {
     hostAnnounces();
     relay.agentConnected();
@@ -190,6 +210,7 @@ TEST_F(RelayTest, AgentMessagesOtherThanClipboardAreDropped)
     agent(encodeMessage(MonitorsConfig, std::string(16, '\0')));
     agent(encodeMessage(FileXferData, std::string(16, '\0')));
     agent(announceCapabilities(false, Capabilities()));
+    agent(sessionDisplaySize(3000, 1920));
     EXPECT_TRUE(toHost.empty());
 }
 
@@ -207,15 +228,60 @@ TEST_F(RelayTest, HostMessagesOtherThanPointerAndClipboardAreIgnored)
 
 TEST_F(RelayTest, PointerStatesBecomeInputEventsWithoutAnAgent)
 {
-    std::string state(13, '\0');
-    const uint32_t x = 300;
-    const uint32_t y = 400;
-    std::memcpy(state.data(), &x, 4);
-    std::memcpy(state.data() + 4, &y, 4);
-    host(encodeMessage(MouseState, state));
-    ASSERT_EQ(input.size(), 1u);
-    EXPECT_EQ(input[0][0].value, 300);
-    EXPECT_EQ(input[0][1].value, 400);
+    expectPosition(300, 400, 300, 400);
+}
+
+TEST_F(RelayTest, PointerDeviceAndTranslatorFollowTheSessionModeAndReturnToTheGreeter)
+{
+    expectPosition(1400, 900, 1279, 799);
+    relay.agentConnected();
+    agent(sessionDisplaySize(3000, 1920));
+    expectPosition(1400, 900, 1400, 900);
+    expectPosition(2600, 1600, 2600, 1600);
+    expectPosition(3200, 2000, 2999, 1919);
+
+    relay.refreshDisplay(preferred);
+    relay.hostReset();
+    agent(sessionDisplaySize(3000, 1920));
+    expectPosition(2600, 1600, 2600, 1600);
+    agent(sessionDisplaySize(1920, 1080));
+    expectPosition(2600, 1600, 1919, 1079);
+
+    relay.agentDisconnected();
+    expectPosition(1400, 900, 1279, 799);
+    const std::vector<DisplaySize> expected = {{1280, 800}, {3000, 1920}, {1920, 1080}, {1280, 800}};
+    EXPECT_EQ(devices, expected);
+}
+
+TEST_F(RelayTest, PreferredModeChangesOnlyTakeEffectAfterDisconnect)
+{
+    relay.agentConnected();
+    agent(sessionDisplaySize(1280, 800));
+    preferred = DisplaySize {1920, 1080};
+    relay.refreshDisplay(preferred);
+    expectPosition(1400, 900, 1279, 799);
+    preferred.reset();
+    relay.agentDisconnected();
+    expectPosition(1400, 900, 1400, 900);
+    relay.agentConnected();
+    agent(sessionDisplaySize(3000, 1920));
+    expectPosition(2600, 1600, 2600, 1600);
+}
+
+TEST_F(RelayTest, OnlyValidSizesFromAConnectedSessionCanResizeThePointer)
+{
+    agent(sessionDisplaySize(3000, 1920));
+    relay.agentConnected();
+    host(sessionDisplaySize(3000, 1920));
+    agent(encodeMessage(kSessionDisplaySize, std::string(7, 'a')));
+    agent(encodeMessage(kSessionDisplaySize, std::string(9, 'a')));
+    agent(sessionDisplaySize(1, 800));
+    agent(sessionDisplaySize(3000, 0));
+    agent(sessionDisplaySize(-1, 1920));
+    agent(sessionDisplaySize(3000, 65537));
+    EXPECT_TRUE(toAgent.empty());
+    EXPECT_EQ(devices.size(), 1u);
+    expectPosition(2600, 1600, 1279, 799);
 }
 
 TEST_F(RelayTest, HostDisconnectResetsTheAgent)

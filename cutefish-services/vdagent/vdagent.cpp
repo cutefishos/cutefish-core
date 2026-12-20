@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include "base/logging.h"
+#include "cutefish/display/display_client.h"
 
 #include "log.h"
 #include "vdagentbridge.h"
@@ -60,11 +61,30 @@ VdAgent::VdAgent()
     };
     m_channel->onReopened = [this] {
         m_bridge->start();
+        sendDisplaySize();
     };
+    m_display = std::make_unique<cutefish::display::DisplayClient>();
+    m_displayChanged = m_display->stateChanged.connect([this] { sendDisplaySize(); });
     m_bridge->start();
     // The daemon may start later, or restart; connecting is quiet until it answers.
-    if (m_channel->open() != VdAgentChannel::OpenResult::Opened)
+    if (m_channel->open() == VdAgentChannel::OpenResult::Opened)
+        sendDisplaySize();
+    else
         m_channel->retryLater();
 }
 
 VdAgent::~VdAgent() = default;
+
+void VdAgent::sendDisplaySize()
+{
+    if (!m_channel->isOpen())
+        return;
+    for (const auto &display : m_display->state().physical) {
+        for (const auto &mode : display.modes) {
+            if (mode.current) {
+                m_channel->write(vdagent::sessionDisplaySize(mode.width, mode.height));
+                return;
+            }
+        }
+    }
+}
