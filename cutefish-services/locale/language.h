@@ -42,6 +42,7 @@ public:
 
     // The region chosen in [Region], else the system's, such as "SG".
     std::string region() const;
+    std::string loginClockFormat() const;
     // An ISO 3166 code; empty goes back to the system's.
     void setRegion(const std::string &code);
     // 1 for Monday to 7 for Sunday; 0 for the region's.

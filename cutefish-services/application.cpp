@@ -62,6 +62,8 @@ Application::Application()
                     CF_WARNING(services::log()) << "Cannot hand the language to the login screen:"
                                                 << reply.error().message;
             };
+            const std::string format = m_language->loginClockFormat();
+            services::callDetached(manager, "SetClockFormat", done, format);
             services::callDetached(manager, "SetLanguage", done, variables);
         };
     }

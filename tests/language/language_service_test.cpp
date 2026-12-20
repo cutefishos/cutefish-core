@@ -136,6 +136,20 @@ TEST(LanguageServiceTest, MissingLocaleIsGeneratedThenPublishedAgain)
     EXPECT_EQ(published, 2);
 }
 
+TEST(LanguageServiceTest, LoginClockUsesTheRegionEvenWithoutASystemLocale)
+{
+    file::TemporaryDirectory directory("/tmp", "language-test");
+    ASSERT_TRUE(directory.isValid());
+    Settings settings(directory.path() + "/services.conf");
+    settings.setValue("Language/language", "en_US");
+    Language language(settings, nullptr, {});
+    EXPECT_TRUE(language.loginClockFormat().empty());
+    settings.setValue("Region/region", "MC");
+    EXPECT_EQ(language.loginClockFormat(), "true");
+    settings.setValue("Region/twentyFourHour", false);
+    EXPECT_EQ(language.loginClockFormat(), "false");
+}
+
 TEST(LanguageServiceTest, RegionIsStoredAndPublished)
 {
     file::TemporaryDirectory directory("/tmp", "language-test");

@@ -173,6 +173,18 @@ std::string Language::region() const
     return code.empty() ? Locale::systemRegion() : code;
 }
 
+std::string Language::loginClockFormat() const
+{
+    if (m_settings.contains("Region/twentyFourHour"))
+        return m_settings.boolValue("Region/twentyFourHour") ? "true" : "false";
+    if (m_settings.stringValue("Region/region").empty())
+        return {};
+    // A region available to ICU may have no installed system locale.
+    RegionalPreferences preferences;
+    preferences.region = region();
+    return Locale::regional(languageCode(), preferences).usesTwentyFourHourTime() ? "true" : "false";
+}
+
 std::map<std::string, std::string> Language::regionalPreferences() const
 {
     std::map<std::string, std::string> values;
