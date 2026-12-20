@@ -261,7 +261,7 @@ public:
             return;
         }
         int fds[2];
-        if (pipe2(fds, O_CLOEXEC | O_NONBLOCK) < 0) {
+        if (pipe2(fds, O_CLOEXEC) < 0) {
             done(false, std::string());
             return;
         }
