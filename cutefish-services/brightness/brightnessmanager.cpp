@@ -482,7 +482,9 @@ void BrightnessManager::handleDdcProbed(uint64_t generation, const std::vector<D
                 ? std::clamp(entry.maximum - entry.value, 0, entry.maximum)
                 : entry.value;
         // A slider write may still be queued; its value is newer than the probe.
-        if (const Display *known = find(entry.connector); known && known->device == entry.device)
+        if (const Display *known = find(entry.connector);
+            known && known->device == entry.device && known->inverted == display.inverted
+            && known->maximum == display.maximum)
             display.raw = known->raw;
         displays.push_back(display);
     }
