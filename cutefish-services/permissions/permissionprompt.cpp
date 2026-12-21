@@ -600,6 +600,7 @@ void PermissionPrompt::show()
         m_window->setTransientForForeign(m_parentWindow, true);
 
     auto layout = std::make_unique<PromptLayout>();
+    layout->setTouchBehavior(TouchBehavior::Drag);
     layout->setPadding(Margins::all(kMargin));
     layout->setSpacing(16);
 

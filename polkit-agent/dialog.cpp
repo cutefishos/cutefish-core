@@ -83,6 +83,7 @@ void Dialog::show()
     };
 
     auto content = std::make_unique<Content>();
+    content->setTouchBehavior(TouchBehavior::Drag);
     content->setPadding(Margins::all(kMargin));
     content->setSpacing(16);
 
