@@ -105,12 +105,32 @@ ProxySettings::Server ProxySettings::effectiveHttps() const
 
 namespace proxy {
 
-static std::string hostPort(const ProxySettings::Server& server)
+static std::string userInfo(const std::string& user, const std::string& password)
+{
+    std::string result = cutefish::base::url::percentEncoded(user);
+    if (!password.empty())
+        result += ':' + cutefish::base::url::percentEncoded(password);
+    return result + '@';
+}
+
+// The server as "[user[:password]@]host:port". A host field may hold the
+// credentials too, as they stand in a URL; those win over `credentials`.
+static std::string authority(const ProxySettings::Server& server, const std::string& credentials = {})
 {
     std::string host = server.host;
+    std::string user = credentials;
+    if (const size_t at = host.rfind('@'); at != std::string::npos) {
+        const std::string embedded = host.substr(0, at);
+        const size_t colon = embedded.find(':');
+        user = userInfo(cutefish::base::url::percentDecoded(embedded.substr(0, colon)),
+                        colon == std::string::npos
+                                ? std::string()
+                                : cutefish::base::url::percentDecoded(embedded.substr(colon + 1)));
+        host.erase(0, at + 1);
+    }
     if (host.find(':') != std::string::npos && !host.starts_with('['))
         host = '[' + host + ']';
-    return host + ':' + std::to_string(server.port);
+    return user + host + ':' + std::to_string(server.port);
 }
 
 std::vector<std::string> names()
@@ -132,28 +152,24 @@ std::map<std::string, std::string> variables(const ProxySettings& settings)
         return lower;
 
     std::string credentials;
-    if (settings.httpUseAuthentication && !settings.httpUser.empty()) {
-        credentials = cutefish::base::url::percentEncoded(settings.httpUser);
-        if (!settings.httpPassword.empty())
-            credentials += ':' + cutefish::base::url::percentEncoded(settings.httpPassword);
-        credentials += '@';
-    }
+    if (settings.httpUseAuthentication && !settings.httpUser.empty())
+        credentials = userInfo(settings.httpUser, settings.httpPassword);
 
     if (settings.http.isValid())
-        lower["http_proxy"] = "http://" + credentials + hostPort(settings.http);
+        lower["http_proxy"] = "http://" + authority(settings.http, credentials);
 
     const ProxySettings::Server https = settings.effectiveHttps();
     if (https.isValid()) {
         const std::string httpsCredentials = https == settings.http ? credentials : std::string();
-        lower["https_proxy"] = "http://" + httpsCredentials + hostPort(https);
+        lower["https_proxy"] = "http://" + authority(https, httpsCredentials);
     }
 
     if (settings.ftp.isValid())
-        lower["ftp_proxy"] = "http://" + hostPort(settings.ftp);
+        lower["ftp_proxy"] = "http://" + authority(settings.ftp);
 
     // curl reads a bare socks:// as SOCKS4; proxy clients all speak SOCKS5.
     if (settings.socks.isValid())
-        lower["all_proxy"] = "socks5://" + hostPort(settings.socks);
+        lower["all_proxy"] = "socks5://" + authority(settings.socks);
 
     if (lower.empty())
         return lower;

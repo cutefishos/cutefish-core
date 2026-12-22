@@ -148,6 +148,26 @@ TEST(ProxyEnvironment, manualModeSetsEveryVariable)
     EXPECT_TRUE(proxy::variables(settings).empty());
 }
 
+TEST(ProxyEnvironment, theHostFieldMayHoldTheCredentials)
+{
+    ProxySettings settings;
+    settings.mode = ProxySettings::Manual;
+    settings.http = {"user:password@proxy.example.com", 80};
+    EXPECT_EQ(proxy::variables(settings).at("http_proxy"), "http://user:password@proxy.example.com:80");
+    EXPECT_EQ(proxy::variables(settings).at("HTTPS_PROXY"), "http://user:password@proxy.example.com:80");
+
+    // Typed as they are, or encoded as a URL needs them.
+    settings.http.host = "DOMAIN\\user:p@s#s@proxy.example.com";
+    EXPECT_EQ(proxy::variables(settings).at("http_proxy"), "http://DOMAIN%5Cuser:p%40s%23s@proxy.example.com:80");
+    settings.http.host = "user:p%40ss@proxy.example.com";
+    EXPECT_EQ(proxy::variables(settings).at("http_proxy"), "http://user:p%40ss@proxy.example.com:80");
+
+    settings.httpUseAuthentication = true;
+    settings.httpUser = "other";
+    settings.http.host = "user@::1";
+    EXPECT_EQ(proxy::variables(settings).at("http_proxy"), "http://user@[::1]:80");
+}
+
 TEST(GSettingsKeyfile, untouchedLinesStay)
 {
     cutefish::base::file::TemporaryDirectory directory(std::filesystem::temp_directory_path().string());
