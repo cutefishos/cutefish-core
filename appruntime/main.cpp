@@ -2,6 +2,7 @@
 
 #include "common/detached_call.h"
 
+#include "base/application_registry.h"
 #include "base/dbus.h"
 #include "base/event_loop.h"
 #include "base/logging.h"
@@ -61,6 +62,9 @@ int main(int argc, char *argv[])
         CF_WARNING(log) << "Cannot connect to the session bus";
         return 1;
     }
+
+    // Read on a thread: the first launch needs the applications already there.
+    cutefish::base::ApplicationRegistry::instance(&loop);
 
     AppRuntime runtime;
     runtime.offerBundleRunner = [bus](const std::string &path, const std::string &activationToken) {
