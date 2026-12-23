@@ -8,6 +8,7 @@
 
 int main(int argc, char *argv[])
 {
+    cutefish::ui::Application::setDeferredGpu(true);
     cutefish::ui::Application app(argc, argv);
     app.setApplicationId("cutefish-polkit-agent");
 
