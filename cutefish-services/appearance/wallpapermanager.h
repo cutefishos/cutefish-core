@@ -28,6 +28,7 @@ public:
 
     std::string wallpaper() const;
     void setWallpaper(const std::string &path);
+    void registerUserWallpaper(const std::string &wallpaperPath);
 
     std::vector<std::string> userWallpapers() const;
     void removeUserWallpaper(const std::string &path);

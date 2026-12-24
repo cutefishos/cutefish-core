@@ -1,4 +1,5 @@
 #include "wallpapermanager.h"
+#include "heic_cleanup.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -234,17 +235,21 @@ std::string WallpaperManager::wallpaper() const
     return m_wallpaperPath;
 }
 
-void WallpaperManager::setWallpaper(const std::string &path)
+void WallpaperManager::registerUserWallpaper(const std::string &wallpaperPath)
 {
-    const std::string wallpaperPath =
-            isManagedFolderWallpaper(path) ? absolutePath(path) : importUserWallpaper(path);
     if (exists(wallpaperPath) && isManagedUserWallpaper(wallpaperPath)
         && !contains(m_userWallpapers, wallpaperPath)) {
         m_userWallpapers.insert(m_userWallpapers.begin(), wallpaperPath);
         write("UserWallpapers", m_userWallpapers);
         userWallpapersChanged.emit();
     }
+}
 
+void WallpaperManager::setWallpaper(const std::string &path)
+{
+    const std::string wallpaperPath =
+            isManagedFolderWallpaper(path) ? absolutePath(path) : importUserWallpaper(path);
+    registerUserWallpaper(wallpaperPath);
     if (m_wallpaperPath != wallpaperPath) {
         m_wallpaperPath = wallpaperPath;
         write("Wallpaper", wallpaperPath);
@@ -263,13 +268,20 @@ void WallpaperManager::removeUserWallpaper(const std::string &path)
         return;
 
     std::error_code error;
-    if (exists(path) && !fs::remove(path, error))
+    const auto root = fs::path(userWallpaperDirectory()) / "medusa-heic";
+    const bool bundle = cutefish::wallpaper::detail::managedCover(path, root);
+    if (!bundle && exists(path) && !fs::remove(path, error))
         return;
 
     removeAll(m_userWallpapers, path);
     write("UserWallpapers", m_userWallpapers);
 
+    auto release = [&] {
+        if (bundle)
+            cutefish::wallpaper::releaseBundle(root, path, m_wallpaperPath, m_userWallpapers, m_wallpaperFolders);
+    };
     if (path != m_wallpaperPath) {
+        release();
         userWallpapersChanged.emit();
         return;
     }
@@ -299,6 +311,7 @@ void WallpaperManager::removeUserWallpaper(const std::string &path)
     if (replacement.empty())
         setBackgroundType(1);
 
+    release();
     userWallpapersChanged.emit();
 }
 
