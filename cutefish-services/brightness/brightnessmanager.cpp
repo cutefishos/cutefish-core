@@ -386,6 +386,13 @@ void BrightnessManager::rescan(bool retry)
     }
     publish(std::move(displays));
 
+    // A retry asks only the monitors that have not answered yet.
+    if (retry) {
+        std::erase_if(candidates, [this](const DdcDisplay &candidate) {
+            return find(candidate.connector) != nullptr;
+        });
+    }
+
     m_ddcCandidates = candidates.size();
     if (!candidates.empty())
         m_ddcWorker.probe(m_generation, std::move(candidates));
@@ -481,7 +488,7 @@ void BrightnessManager::handleDdcProbed(uint64_t generation, const std::vector<D
     // Backlight values may have changed since the scan; m_displays holds the latest.
     std::vector<Display> displays;
     for (const Display &display : m_displays) {
-        if (display.kind == Kind::Backlight)
+        if (display.kind == Kind::Backlight || m_retries > 0)
             displays.push_back(display);
     }
     for (const DdcDisplay &entry : probed) {
@@ -501,6 +508,13 @@ void BrightnessManager::handleDdcProbed(uint64_t generation, const std::vector<D
             display.raw = known->raw;
         displays.push_back(display);
     }
+    // The first display is the default one, whichever answered first.
+    const auto firstDdc = std::find_if(displays.begin(), displays.end(), [](const Display &display) {
+        return display.kind == Kind::Ddc;
+    });
+    std::sort(firstDdc, displays.end(), [](const Display &a, const Display &b) {
+        return a.connector < b.connector;
+    });
     publish(std::move(displays));
 
     if (probed.size() < m_ddcCandidates && m_retries < kRetries) {
