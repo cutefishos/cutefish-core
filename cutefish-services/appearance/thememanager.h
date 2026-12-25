@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "base/dbus.h"
+#include "base/file_watcher.h"
 #include "base/settings.h"
 #include "base/signal.h"
 
@@ -119,6 +120,7 @@ private:
     std::unique_ptr<cutefish::powerprofiles::PowerProfiles> m_powerProfiles;
     std::unique_ptr<cutefish::base::dbus::Object> m_object;
     std::vector<cutefish::base::Subscription> m_subscriptions;
+    cutefish::base::FileWatch m_windowControlsWatch;
 
     bool m_continuousCorners = true;
     bool m_reduceTransparency = false;
