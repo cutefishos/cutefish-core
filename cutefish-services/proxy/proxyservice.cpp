@@ -54,18 +54,21 @@ void ProxyService::publishEnvironment()
     std::map<std::string, std::string> activation;
     for (const std::string &name : proxy::names()) {
         const auto it = m_environment.find(name);
-        if (it != m_environment.end())
+        if (it != m_environment.end()) {
             assignments.push_back(name + '=' + it->second);
-        else
+            activation[name] = it->second;
+        } else {
             unset.push_back(name);
-        // dbus-daemon cannot unset; an empty proxy variable means none to every reader.
-        activation[name] = it != m_environment.end() ? it->second : std::string();
+        }
     }
 
     const dbus::Proxy systemd(m_session, "org.freedesktop.systemd1", "/org/freedesktop/systemd1",
                               "org.freedesktop.systemd1.Manager");
     systemd.send("UnsetAndSetEnvironment", unset, assignments);
 
-    const dbus::Proxy bus(m_session, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus");
-    bus.send("UpdateActivationEnvironment", activation);
+    // dbus-broker hands these to systemd, so an empty value would be set there as one.
+    if (!activation.empty()) {
+        const dbus::Proxy bus(m_session, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus");
+        bus.send("UpdateActivationEnvironment", activation);
+    }
 }
