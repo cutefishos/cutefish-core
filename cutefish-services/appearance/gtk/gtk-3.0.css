@@ -1,6 +1,32 @@
+window,
+dialog,
+messagedialog {
+  color: #323238;
+  background-color: #F5F6FA;
+}
+
+.dark,
+.dark window,
+.dark dialog,
+.dark messagedialog {
+  color: #FFFFFF;
+  background-color: #1C1C1D;
+}
+
 headerbar,
 .titlebar:not(headerbar) {
   min-height: 40px;
+  padding: 0 6px;
+  color: #323238;
+  background-color: #F5F6FA;
+  border: none;
+  box-shadow: none;
+}
+
+.dark headerbar,
+.dark .titlebar:not(headerbar) {
+  color: #FFFFFF;
+  background-color: #2C2C2D;
 }
 
 headerbar entry,
@@ -35,12 +61,51 @@ headerbar switch {
   margin-bottom: 7px;
 }
 
-/* A 26px circle, 7px from the next one and centred 20px from the top and right edges */
 headerbar button.titlebutton:not(.appmenu),
 .titlebar button.titlebutton:not(.appmenu) {
-  padding: 4px;
-  margin: 7px 1px 7px 0;
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  margin: 13px 4px;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
   transition: none;
+}
+
+headerbar button.titlebutton.close,
+.titlebar button.titlebutton.close {
+  background-color: #EE5A6A;
+}
+
+headerbar button.titlebutton.minimize,
+.titlebar button.titlebutton.minimize {
+  background-color: #F5C542;
+}
+
+headerbar button.titlebutton.maximize,
+.titlebar button.titlebutton.maximize {
+  background-color: #3CC68A;
+}
+
+headerbar:backdrop button.titlebutton,
+.titlebar:backdrop button.titlebutton {
+  background-color: #C9CAD0;
+}
+
+headerbar button.titlebutton image,
+.titlebar button.titlebutton image {
+  opacity: 0;
+}
+
+headerbar button.titlebutton:hover image,
+.titlebar button.titlebutton:hover image {
+  opacity: 1;
+}
+
+headerbar button.titlebutton.maximize:hover,
+.titlebar button.titlebutton.maximize:hover {
+  background-color: @cutefish_accent;
 }
 
 headerbar.default-decoration,
@@ -52,4 +117,247 @@ headerbar.default-decoration button.titlebutton,
 .default-decoration.titlebar:not(headerbar) button.titlebutton {
   min-height: 0;
   min-width: 0;
+}
+
+button:not(.titlebutton) {
+  min-height: 28px;
+  padding: 4px 10px;
+  color: #323238;
+  background-color: #F2F4F5;
+  border: 1px solid alpha(#323238, 0.08);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.dark button:not(.titlebutton) {
+  color: #FFFFFF;
+  background-color: #3C3C3D;
+  border-color: alpha(#FFFFFF, 0.08);
+}
+
+button:not(.titlebutton):hover {
+  background-color: #E8EAF0;
+}
+
+.dark button:not(.titlebutton):hover {
+  background-color: #48484A;
+}
+
+button:not(.titlebutton):active,
+button:not(.titlebutton):checked {
+  color: #323238;
+  background-color: alpha(@cutefish_accent, 0.14);
+  border-color: alpha(@cutefish_accent, 0.2);
+}
+
+.dark button:not(.titlebutton):active,
+.dark button:not(.titlebutton):checked {
+  color: #FFFFFF;
+}
+
+button.suggested-action,
+button.suggested-action:hover {
+  color: #FFFFFF;
+  background-color: @cutefish_accent;
+  border-color: @cutefish_accent;
+}
+
+entry,
+spinbutton,
+combobox box,
+combobox button {
+  min-height: 30px;
+  color: #323238;
+  background-color: #FFFFFF;
+  border: 1px solid #E1E3E8;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.dark entry,
+.dark spinbutton,
+.dark combobox box,
+.dark combobox button {
+  color: #FFFFFF;
+  background-color: #2C2C2D;
+  border-color: alpha(#FFFFFF, 0.12);
+}
+
+entry:focus,
+spinbutton:focus,
+combobox:focus {
+  border-color: @cutefish_accent;
+}
+
+entry:disabled,
+spinbutton:disabled,
+button:disabled {
+  opacity: 0.55;
+}
+
+checkbutton check,
+radiobutton radio {
+  min-width: 16px;
+  min-height: 16px;
+  background-color: #FFFFFF;
+  border: 1px solid #C9CAD0;
+  box-shadow: none;
+}
+
+.dark checkbutton check,
+.dark radiobutton radio {
+  background-color: #2C2C2D;
+  border-color: #64646E;
+}
+
+checkbutton check:checked,
+radiobutton radio:checked {
+  color: #FFFFFF;
+  background-color: @cutefish_accent;
+  border-color: @cutefish_accent;
+}
+
+switch trough {
+  background-color: #D8DAE0;
+  border: none;
+  border-radius: 999px;
+}
+
+.dark switch trough {
+  background-color: #555559;
+}
+
+switch:checked trough {
+  background-color: @cutefish_accent;
+}
+
+switch slider {
+  background-color: #FFFFFF;
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px alpha(#000000, 0.18);
+}
+
+.sidebar {
+  background-color: #EAEBF0;
+}
+
+.dark .sidebar {
+  background-color: #252526;
+}
+
+list,
+listview,
+treeview.view,
+textview.view,
+.view {
+  color: #323238;
+  background-color: #FFFFFF;
+}
+
+.dark list,
+.dark listview,
+.dark treeview.view,
+.dark textview.view,
+.dark .view {
+  color: #FFFFFF;
+  background-color: #2C2C2D;
+}
+
+row:hover,
+list row:hover,
+modelbutton:hover {
+  background-color: alpha(@cutefish_accent, 0.10);
+}
+
+row:selected,
+list row:selected,
+treeview.view:selected,
+.view:selected {
+  color: #FFFFFF;
+  background-color: @cutefish_accent;
+}
+
+entry selection,
+textview text selection {
+  color: #FFFFFF;
+  background-color: @cutefish_accent;
+}
+
+menu,
+.menu,
+popover,
+popover.background {
+  color: #323238;
+  background-color: #FFFFFF;
+  border: 1px solid #E5E6EB;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px alpha(#000000, 0.12);
+}
+
+.dark menu,
+.dark .menu,
+.dark popover,
+.dark popover.background {
+  color: #FFFFFF;
+  background-color: #2C2C2D;
+  border-color: alpha(#FFFFFF, 0.10);
+}
+
+separator {
+  background-color: alpha(#323238, 0.10);
+}
+
+.dark separator {
+  background-color: alpha(#FFFFFF, 0.12);
+}
+
+scale trough,
+progressbar trough,
+levelbar trough {
+  min-height: 4px;
+  background-color: #E1E3E8;
+  border: none;
+  border-radius: 999px;
+}
+
+.dark scale trough,
+.dark progressbar trough,
+.dark levelbar trough {
+  background-color: #4A4A4D;
+}
+
+scale highlight,
+progressbar progress,
+levelbar block.filled {
+  background-color: @cutefish_accent;
+  border: none;
+  border-radius: 999px;
+}
+
+scale slider {
+  min-width: 18px;
+  min-height: 18px;
+  background-color: #FFFFFF;
+  border: 1px solid alpha(#000000, 0.08);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px alpha(#000000, 0.16);
+}
+
+scrollbar slider {
+  min-width: 6px;
+  min-height: 6px;
+  background-color: alpha(#323238, 0.32);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+.dark scrollbar slider {
+  background-color: alpha(#FFFFFF, 0.35);
+}
+
+scrollbar slider:hover,
+scrollbar slider:active {
+  background-color: @cutefish_accent;
 }
