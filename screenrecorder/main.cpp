@@ -4,6 +4,7 @@
 #include "base/event_loop.h"
 #include "base/strings.h"
 
+#include <algorithm>
 #include <csignal>
 #include <cstdio>
 #include <string_view>
@@ -40,8 +41,12 @@ int main(int argc, char **argv)
     const base::CommandLineOption windowOption("window", "Window to record.", "identifier");
     const base::CommandLineOption cursorOption("cursor", "Include the pointer.");
     const base::CommandLineOption microphoneOption("microphone", "Record this input, or \"default\".", "node");
+    const base::CommandLineOption systemAudioOption("system-audio", "Record what the desktop is playing.");
+    const base::CommandLineOption framerateOption("framerate", "Frames per second to record, 15 to 60.",
+                                                 "fps");
     for (const base::CommandLineOption &option :
-         {outputOption, regionOption, windowOption, cursorOption, microphoneOption})
+         {outputOption, regionOption, windowOption, cursorOption, microphoneOption, systemAudioOption,
+          framerateOption})
         parser.addOption(option);
     parser.addPositionalArgument("file", "The MP4 file to write.");
     parser.process(argc, argv);
@@ -55,6 +60,12 @@ int main(int argc, char **argv)
         const std::string target = parser.value(microphoneOption);
         if (target != "default")
             options.microphoneTarget = target;
+    }
+    options.systemAudio = parser.isSet(systemAudioOption);
+    if (parser.isSet(framerateOption)) {
+        const int fps = base::strings::toNumber<int>(base::strings::trimmed(parser.value(framerateOption)))
+                .value_or(0);
+        options.framerate = std::clamp(fps, 0, 60);
     }
     if (parser.isSet(regionOption)) {
         const std::vector<std::string> parts = base::strings::split(parser.value(regionOption), ',');

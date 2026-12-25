@@ -21,6 +21,18 @@
     <method name="setColoredWindowControls">
         <arg name="coloredWindowControls" type="b" direction="in"/>
     </method>
+    <method name="setDisableGlass">
+        <arg name="disableGlass" type="b" direction="in"/>
+    </method>
+    <method name="setEffectLevel">
+        <arg name="effectLevel" type="i" direction="in"/>
+    </method>
+    <method name="setForceFocusNewWindow">
+        <arg name="forceFocusNewWindow" type="b" direction="in"/>
+    </method>
+    <method name="setReduceMotion">
+        <arg name="reduceMotion" type="b" direction="in"/>
+    </method>
     <method name="setSystemFont">
         <arg name="fontFamily" type="s" direction="in"/>
     </method>
@@ -76,6 +88,10 @@
     <property name="continuousCorners" type="b" access="read"/>
     <property name="reduceTransparency" type="b" access="read"/>
     <property name="coloredWindowControls" type="b" access="read"/>
+    <property name="disableGlass" type="b" access="read"/>
+    <property name="effectLevel" type="i" access="read"/>
+    <property name="forceFocusNewWindow" type="b" access="read"/>
+    <property name="reduceMotion" type="b" access="read"/>
     <property name="systemFont" type="s" access="read"/>
     <property name="systemFixedFont" type="s" access="read"/>
     <property name="systemFontPointSize" type="d" access="read"/>
@@ -111,6 +127,18 @@
         <arg type="b"/>
     </signal>
     <signal name="coloredWindowControlsChanged">
+        <arg type="b"/>
+    </signal>
+    <signal name="disableGlassChanged">
+        <arg type="b"/>
+    </signal>
+    <signal name="effectLevelChanged">
+        <arg type="i"/>
+    </signal>
+    <signal name="forceFocusNewWindowChanged">
+        <arg type="b"/>
+    </signal>
+    <signal name="reduceMotionChanged">
         <arg type="b"/>
     </signal>
     <signal name="accentColorChanged">

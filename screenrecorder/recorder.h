@@ -36,6 +36,11 @@ public:
         bool microphone = false;
         //! A PipeWire node name; empty for the default input.
         std::string microphoneTarget;
+        //! Records what the desktop plays, from the default sink's monitor.
+        bool systemAudio = false;
+        //! Frames per second the video is capped at; 0 for as many as the
+        //! compositor produces.
+        int framerate = 0;
         std::string path;
     };
 
@@ -78,9 +83,13 @@ private:
     CaptureSession::Memory m_memory = CaptureSession::Memory::DmaBuf;
     int m_generation = 0;
     std::unique_ptr<AudioCapture> m_audio;
+    std::unique_ptr<AudioCapture> m_systemAudio;
     TaskThread m_encoderThread;
     std::unique_ptr<Encoder> m_encoder;
     cutefish::base::Rect m_outputGeometry;
+    //! The last frame asked for; the pacing below holds frames back.
+    int64_t m_lastCaptureNs = -1;
+    int m_paceTimer = 0;
     bool m_stopping = false;
     bool m_done = false;
 };
