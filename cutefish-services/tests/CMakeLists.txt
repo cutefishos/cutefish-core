@@ -39,3 +39,12 @@ target_link_libraries(clipboard-test PRIVATE cutefish-clipboard-backend PkgConfi
 target_link_options(clipboard-test PRIVATE -Wl,--wrap=wl_display_connect)
 add_test(NAME clipboard COMMAND clipboard-test)
 set_tests_properties(clipboard PROPERTIES TIMEOUT 15)
+
+add_executable(heic-store-test heic_store_test.cpp)
+target_include_directories(heic-store-test PRIVATE ${SERVICES_DIR}/appearance/include)
+add_test(NAME heic-store COMMAND heic-store-test)
+
+add_executable(heic-manager-test heic_manager_test.cpp ${SERVICES_DIR}/appearance/wallpapermanager.cpp)
+target_include_directories(heic-manager-test PRIVATE ${SERVICES_DIR}/appearance/include)
+target_link_libraries(heic-manager-test PRIVATE Cutefish::ToolkitBase)
+add_test(NAME heic-manager COMMAND heic-manager-test)
