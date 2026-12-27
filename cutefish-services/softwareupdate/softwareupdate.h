@@ -46,6 +46,7 @@ public:
     std::function<void()> openSettings;
     // This boot's id; a test sets its own.
     std::function<std::string()> bootId;
+    std::function<bool()> rebootRequired;
 
 private:
     enum class Check {

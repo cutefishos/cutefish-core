@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <utility>
 
@@ -36,6 +37,10 @@ static std::string currentBootId()
 SoftwareUpdate::SoftwareUpdate(dbus::Connection *system, dbus::Connection *session, Settings &settings)
     : openSettings([] { Process::startDetached("cutefish-settings", {"-m", "softwareupdate"}); })
     , bootId(currentBootId)
+    , rebootRequired([] {
+        std::error_code error;
+        return std::filesystem::exists("/run/reboot-required", error);
+    })
     , m_system(system)
     , m_session(session)
     , m_settings(settings)
@@ -172,13 +177,13 @@ void SoftwareUpdate::checkFinished(bool success)
 
 void SoftwareUpdate::installed()
 {
-    // PackageKit's apt backend asks for a restart only when a package left
-    // /run/reboot-required, which Debian's packages do not, so every
-    // install suggests one.
-    m_settings.setValue(kRestartBootKey, bootId());
-    m_settings.sync();
+    const bool restart = m_updates->needsSystemRestart() || rebootRequired();
+    if (restart) {
+        m_settings.setValue(kRestartBootKey, bootId());
+        m_settings.sync();
+    }
     m_installedNotification.setSummary(tr("Updates Installed"));
-    m_installedNotification.setBody(tr("Restart the computer to finish installing them."));
+    m_installedNotification.setBody(restart ? tr("Restart the computer to finish installing them.") : "");
     m_installedNotification.show();
 }
 

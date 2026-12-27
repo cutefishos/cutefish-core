@@ -89,14 +89,27 @@ public:
 
     void click(uint32_t id) { m_notifications->emitSignal("ActionInvoked", id, std::string("default")); }
 
+    void package(uint32_t info, const std::string &id)
+    {
+        heldObject()->emitSignal("Package", info, id, std::string());
+    }
+
+    void packages(const std::vector<PackageEntry> &entries)
+    {
+        heldObject()->emitSignal("Packages", entries);
+    }
+
     // The update held by holdUpdate.
     void finishUpdate()
     {
         const std::string path = std::exchange(m_held, std::string());
         updates.clear();
+        for (uint32_t type : restartRequests)
+            m_objects[path]->emitSignal("RequireRestart", type, requestedIds.front());
         m_objects[path]->emitSignal("Finished", uint32_t(1), uint32_t(10));
     }
 
+    std::vector<uint32_t> restartRequests;
     std::vector<PackageEntry> updates = {
         {5, "tzdata;2026f-0+deb13u1;all;debian-stable-updates", "time zone and daylight-saving time data"},
         {8, "openssl;3.5.4-1~deb13u2;amd64;debian-security", "Secure Sockets Layer toolkit"},
@@ -121,7 +134,9 @@ private:
         object->addProperty("Status", [] { return uint32_t(8); });
         object->addProperty("Percentage", [] { return uint32_t(30); });
         object->addProperty("AllowCancel", [] { return true; });
+        object->addSignal("Package", "uss");
         object->addSignal("Packages", "a(uss)");
+        object->addSignal("RequireRestart", "us");
         object->addSignal("ErrorCode", "us");
         object->addSignal("Finished", "uu");
         object->addMethod("SetHints", [](const std::vector<std::string> &) {});
@@ -197,6 +212,7 @@ protected:
                                                    *settings);
         service->openSettings = [this] { ++settingsOpened; };
         service->bootId = [this] { return boot; };
+        service->rebootRequired = [] { return false; };
         ASSERT_TRUE(service->publish());
         m_proxy = dbus::Proxy(dbus::Connection::session(), dbus::Connection::session()->uniqueName(),
                               "/org/cutefish/Services/SoftwareUpdate", "org.cutefish.Services.SoftwareUpdate");
@@ -358,8 +374,35 @@ TEST_F(SoftwareUpdateTest, AFailedBackgroundCheckStaysQuiet)
     EXPECT_FALSE(settings->contains("SoftwareUpdate/LastCheck"));
 }
 
-TEST_F(SoftwareUpdateTest, AnInstallSuggestsARestart)
+TEST_F(SoftwareUpdateTest, ARegularApplicationUpdateWithoutASignalNeedsNoRestart)
 {
+    fakes.updates = {{5, "editor;1;amd64;stable", "text editor"}};
+    start();
+    ASSERT_TRUE(settlesIn("available"));
+    ASSERT_TRUE(call("update"));
+    ASSERT_TRUE(settlesIn("up-to-date"));
+    ASSERT_TRUE(testsupport::waitFor(loop, [&] { return fakes.notices.size() == 1; }));
+    EXPECT_TRUE(fakes.notices[0].body.empty());
+    EXPECT_FALSE(settings->contains("SoftwareUpdate/RestartBoot"));
+}
+
+TEST_F(SoftwareUpdateTest, SessionAndApplicationRequestsDoNotSuggestRestartingTheComputer)
+{
+    fakes.restartRequests = {1, 2, 3, 5};
+    fakes.updates.emplace_back(5, "linux-image-6.12-amd64-dbg;1;amd64;stable", "debug symbols");
+    start();
+    ASSERT_TRUE(settlesIn("available"));
+    ASSERT_TRUE(call("update"));
+    ASSERT_TRUE(settlesIn("up-to-date"));
+    EXPECT_FALSE(settings->contains("SoftwareUpdate/RestartBoot"));
+    ASSERT_TRUE(testsupport::waitFor(loop, [&] { return fakes.notices.size() == 1; }));
+    EXPECT_EQ(fakes.notices[0].summary, "Updates Installed");
+    EXPECT_TRUE(fakes.notices[0].body.empty());
+}
+
+TEST_F(SoftwareUpdateTest, ASystemRestartRequestSurvivesALaterApplicationRequest)
+{
+    fakes.restartRequests = {4, 2};
     start();
     ASSERT_TRUE(settlesIn("available"));
     const std::string current = "tzdata;2026g-0+deb13u1;all;debian-stable-updates";
@@ -378,6 +421,40 @@ TEST_F(SoftwareUpdateTest, AnInstallSuggestsARestart)
 
     ASSERT_TRUE(call("restart"));
     ASSERT_TRUE(called("reboot"));
+}
+
+TEST_F(SoftwareUpdateTest, ARebootMarkerSuggestsARestart)
+{
+    start();
+    service->rebootRequired = [] { return true; };
+    ASSERT_TRUE(settlesIn("available"));
+    ASSERT_TRUE(call("update"));
+    ASSERT_TRUE(settlesIn("restart"));
+    EXPECT_EQ(settings->stringValue("SoftwareUpdate/RestartBoot"), "boot-a");
+}
+
+TEST_F(SoftwareUpdateTest, CoreSystemUpdatesWithoutASignalStillSuggestARestart)
+{
+    for (const std::string name : {"linux-image-6.12-amd64", "systemd", "libc6"}) {
+        SCOPED_TRACE(name);
+        boot = "boot-" + name;
+        fakes.updates = {{5, name + ";1;amd64;stable", name}};
+        start();
+        ASSERT_TRUE(settlesIn("available"));
+        ASSERT_TRUE(call("update"));
+        ASSERT_TRUE(settlesIn("restart"));
+        EXPECT_EQ(settings->stringValue("SoftwareUpdate/RestartBoot"), boot);
+    }
+}
+
+TEST_F(SoftwareUpdateTest, ASecondUpdateDoesNotClearAPendingRestart)
+{
+    settings->setValue("SoftwareUpdate/RestartBoot", std::string("boot-a"));
+    start();
+    ASSERT_TRUE(settlesIn("available"));
+    ASSERT_TRUE(call("update"));
+    ASSERT_TRUE(settlesIn("restart"));
+    EXPECT_EQ(settings->stringValue("SoftwareUpdate/RestartBoot"), "boot-a");
 }
 
 TEST_F(SoftwareUpdateTest, NothingToInstallAfterRefreshing)
@@ -445,6 +522,7 @@ TEST_F(SoftwareUpdateTest, SettingsStopsAnUpdate)
 
 TEST_F(SoftwareUpdateTest, ARestartedServiceFollowsTheRunningUpdate)
 {
+    fakes.restartRequests = {6};
     fakes.holdUpdate = true;
     start();
     ASSERT_TRUE(settlesIn("available"));
@@ -459,6 +537,47 @@ TEST_F(SoftwareUpdateTest, ARestartedServiceFollowsTheRunningUpdate)
     ASSERT_TRUE(settlesIn("restart"));
     ASSERT_TRUE(testsupport::waitFor(loop, [&] { return fakes.notices.size() == 1; }));
     EXPECT_EQ(fakes.notices[0].summary, "Updates Installed");
+}
+
+TEST_F(SoftwareUpdateTest, ARestartedServiceSeesCorePackagesInstalledAfterItRejoins)
+{
+    for (const bool batch : {false, true}) {
+        SCOPED_TRACE(batch);
+        boot = batch ? "boot-batch" : "boot-single";
+        fakes.calls.clear();
+        fakes.holdUpdate = true;
+        const std::string kernel = "linux-image-6.12-amd64;1;amd64;stable";
+        fakes.updates = {{5, kernel, "kernel"}};
+        start();
+        ASSERT_TRUE(settlesIn("available"));
+        ASSERT_TRUE(call("update"));
+        ASSERT_TRUE(called("UpdatePackages"));
+        start();
+        ASSERT_TRUE(settlesIn("updating"));
+        if (batch)
+            fakes.packages({{12 | (8u << 16), kernel, "kernel"}});
+        else
+            fakes.package(11, kernel);
+        fakes.finishUpdate();
+        ASSERT_TRUE(settlesIn("restart"));
+        EXPECT_EQ(settings->stringValue("SoftwareUpdate/RestartBoot"), boot);
+    }
+}
+
+TEST_F(SoftwareUpdateTest, DownloadingACorePackageAloneDoesNotSuggestARestart)
+{
+    fakes.holdUpdate = true;
+    start();
+    ASSERT_TRUE(settlesIn("available"));
+    ASSERT_TRUE(call("update"));
+    ASSERT_TRUE(called("UpdatePackages"));
+    start();
+    ASSERT_TRUE(settlesIn("updating"));
+    fakes.package(10, "systemd;1;amd64;stable");
+    fakes.packages({{11, "editor;1;amd64;stable", "text editor"}});
+    fakes.finishUpdate();
+    ASSERT_TRUE(settlesIn("up-to-date"));
+    EXPECT_FALSE(settings->contains("SoftwareUpdate/RestartBoot"));
 }
 
 TEST_F(SoftwareUpdateTest, ACheckFromSettingsDoesNotNotify)
