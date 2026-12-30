@@ -24,8 +24,8 @@ using namespace cutefish::ui;
 using cutefish::i18n::format;
 using cutefish::i18n::tr;
 
-// Wide enough for the report, whose lines do not wrap.
-static constexpr double kWidth = 520;
+// The report's lines do not wrap; it scrolls sideways.
+static constexpr double kWidth = 400;
 static constexpr double kMargin = 16;
 // A drag this far from the press moves the window.
 static constexpr double kDragDistance = 10;
