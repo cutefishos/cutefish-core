@@ -8,6 +8,9 @@ pkg_check_modules(ServicesSystemd REQUIRED IMPORTED_TARGET libsystemd)
 pkg_check_modules(ServicesFontconfig REQUIRED IMPORTED_TARGET fontconfig)
 pkg_check_modules(ServicesIcu REQUIRED IMPORTED_TARGET icu-uc)
 
+add_subdirectory(appearance/heic)
+install(DIRECTORY appearance/include/cutefish DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
 add_subdirectory(clipboard)
 add_subdirectory(idle)
 add_subdirectory(vdagent)
@@ -80,6 +83,7 @@ add_executable(${TARGET}
 )
 target_include_directories(${TARGET} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/appearance/include
     ${CMAKE_CURRENT_SOURCE_DIR}/schedule
     ${CMAKE_CURRENT_BINARY_DIR}
 )

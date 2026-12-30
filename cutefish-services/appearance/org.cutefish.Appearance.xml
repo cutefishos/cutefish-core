@@ -33,6 +33,9 @@
     <method name="setWallpaper">
         <arg name="path" type="s" direction="in"/>
     </method>
+    <method name="registerUserWallpaper">
+        <arg name="path" type="s" direction="in"/>
+    </method>
     <method name="removeUserWallpaper">
         <arg name="path" type="s" direction="in"/>
     </method>

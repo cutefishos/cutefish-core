@@ -113,6 +113,9 @@ bool ThemeManager::publish()
     o.addMethod("setSystemFontPointSize", [this](double value) { setSystemFontPointSize(value); },
                 {{"fontSize"}, {}});
     o.addMethod("setWallpaper", [this](const std::string &value) { setWallpaper(value); }, {{"path"}, {}});
+    o.addMethod("registerUserWallpaper", [this](const std::string &path) {
+        m_wallpaperManager->registerUserWallpaper(path);
+    }, {{"path"}, {}});
     o.addMethod("removeUserWallpaper", [this](const std::string &value) { removeUserWallpaper(value); },
                 {{"path"}, {}});
     o.addMethod("addWallpaperFolder", [this](const std::string &value) { addWallpaperFolder(value); },
