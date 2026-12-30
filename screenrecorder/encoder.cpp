@@ -403,8 +403,45 @@ unsigned int Encoder::importSurface(const DmaBuf &dmabuf, int buffer)
     if (const auto it = m_imported.find(buffer); it != m_imported.end())
         return it->second;
 
+    const uint32_t fourcc = dmabuf.format == DRM_FORMAT_ARGB8888 ? VA_FOURCC_BGRA : VA_FOURCC_BGRX;
+
+    // A linear buffer goes in through the older DRM_PRIME import: every driver
+    // reads it, while i965 accepts a DRM_PRIME_2 import of one and then reads
+    // nothing but zeros, so every recorded frame came out black.
+    if (dmabuf.modifier == DRM_FORMAT_MOD_LINEAR || dmabuf.modifier == DRM_FORMAT_MOD_INVALID) {
+        uintptr_t handle = uintptr_t(dmabuf.fd);
+        VASurfaceAttribExternalBuffers external = {};
+        external.pixel_format = fourcc;
+        external.width = uint32_t(dmabuf.size.width());
+        external.height = uint32_t(dmabuf.size.height());
+        external.data_size = uint32_t(lseek(dmabuf.fd, 0, SEEK_END));
+        external.num_planes = 1;
+        external.pitches[0] = dmabuf.stride;
+        external.offsets[0] = dmabuf.offset;
+        external.buffers = &handle;
+        external.num_buffers = 1;
+
+        VASurfaceAttrib attributes[2] = {};
+        attributes[0].type = VASurfaceAttribMemoryType;
+        attributes[0].flags = VA_SURFACE_ATTRIB_SETTABLE;
+        attributes[0].value.type = VAGenericValueTypeInteger;
+        attributes[0].value.value.i = VA_SURFACE_ATTRIB_MEM_TYPE_DRM_PRIME;
+        attributes[1].type = VASurfaceAttribExternalBufferDescriptor;
+        attributes[1].flags = VA_SURFACE_ATTRIB_SETTABLE;
+        attributes[1].value.type = VAGenericValueTypePointer;
+        attributes[1].value.value.p = &external;
+
+        VASurfaceID surface = VA_INVALID_SURFACE;
+        if (vaCreateSurfaces(m_display, VA_RT_FORMAT_RGB32, external.width, external.height, &surface, 1,
+                             attributes, 2)
+            == VA_STATUS_SUCCESS) {
+            m_imported.emplace(buffer, surface);
+            return surface;
+        }
+    }
+
     VADRMPRIMESurfaceDescriptor descriptor = {};
-    descriptor.fourcc = dmabuf.format == DRM_FORMAT_ARGB8888 ? VA_FOURCC_BGRA : VA_FOURCC_BGRX;
+    descriptor.fourcc = fourcc;
     descriptor.width = uint32_t(dmabuf.size.width());
     descriptor.height = uint32_t(dmabuf.size.height());
     descriptor.num_objects = 1;
