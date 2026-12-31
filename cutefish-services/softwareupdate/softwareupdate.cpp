@@ -52,10 +52,13 @@ SoftwareUpdate::SoftwareUpdate(dbus::Connection *system, dbus::Connection *sessi
 
     m_timer.setSingleShot(true);
     m_timer.onTimeout = [this] {
-        if (m_updates)
+        if (m_updates) {
+            // Again, for a dock that started after the first signal.
+            showCount();
             checkIfDue();
-        else
+        } else {
             findPackageKit();
+        }
         m_timer.start(kCheckInterval);
     };
 
@@ -154,6 +157,7 @@ void SoftwareUpdate::updatesChanged()
     const std::string state = stateName();
     if (state != m_announcedState || state == "available") {
         m_announcedState = state;
+        showCount();
         m_object->emitPropertiesChanged({"state", "updates", "phase", "progress", "canCancel", "error"});
     } else {
         m_object->emitPropertiesChanged({"phase", "progress", "canCancel"});
@@ -194,6 +198,18 @@ void SoftwareUpdate::notifyUpdates()
     m_updatesNotification.setBody(trn("{n} update is available for this computer.",
                                       "{n} updates are available for this computer.", count));
     m_updatesNotification.show();
+}
+
+// The dock shows it on the icon of Settings, until they are installed.
+void SoftwareUpdate::showCount() const
+{
+    if (!m_object)
+        return;
+    const int64_t count =
+        m_updates->state() == Updates::State::Available ? int64_t(m_updates->packages().size()) : 0;
+    const dbus::VariantMap properties {{"count", dbus::Variant(count)}, {"count-visible", dbus::Variant(count > 0)}};
+    m_session->emitSignal(kPath, "com.canonical.Unity.LauncherEntry", "Update",
+                          std::string("application://cutefish-settings.desktop"), properties);
 }
 
 void SoftwareUpdate::setupNotification(Notification &notification)

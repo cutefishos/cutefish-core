@@ -77,6 +77,17 @@ public:
         m_notifications->addSignal("ActionInvoked", "us");
         EXPECT_TRUE(m_notifications->publish());
 
+        dbus::MatchRule badge;
+        badge.interface = "com.canonical.Unity.LauncherEntry";
+        badge.member = "Update";
+        m_badge = m_bus->subscribe(badge, [this](const dbus::Message &message) {
+            std::string uri;
+            dbus::VariantMap properties;
+            ASSERT_TRUE(message.read(uri, properties));
+            EXPECT_EQ(uri, "application://cutefish-settings.desktop");
+            count = properties.at("count-visible").value<bool>() ? properties.at("count").value<int64_t>() : 0;
+        });
+
         m_session = std::make_unique<dbus::Object>(m_bus.get(), "/Session", "org.cutefish.Session");
         m_session->addMethod("reboot", [this] { calls.push_back("reboot"); });
         EXPECT_TRUE(m_session->publish());
@@ -122,6 +133,8 @@ public:
     // PackageKit's methods and the session's reboot, in order.
     std::vector<std::string> calls;
     std::vector<Notice> notices;
+    // On the icon of Settings; -1 before the first signal.
+    int64_t count = -1;
 
 private:
     dbus::ObjectPath createTransaction()
@@ -174,6 +187,7 @@ private:
     dbus::Object *heldObject() { return m_objects[m_held].get(); }
 
     std::unique_ptr<dbus::Connection> m_bus;
+    dbus::Match m_badge;
     std::unique_ptr<dbus::Object> m_daemon;
     std::unique_ptr<dbus::Object> m_notifications;
     std::unique_ptr<dbus::Object> m_session;
@@ -303,6 +317,23 @@ TEST_F(SoftwareUpdateTest, ASessionStartsFromTheKnownLists)
     settle();
     EXPECT_TRUE(fakes.notices.empty());
     EXPECT_FALSE(settings->contains("SoftwareUpdate/LastCheck"));
+}
+
+TEST_F(SoftwareUpdateTest, TheIconOfSettingsShowsTheCountUntilTheyAreInstalled)
+{
+    start();
+    ASSERT_TRUE(testsupport::waitFor(loop, [&] { return fakes.count == 2; }));
+
+    fakes.updates.pop_back();
+    ASSERT_TRUE(call("check"));
+    ASSERT_TRUE(testsupport::waitFor(loop, [&] { return fakes.count == 1; }));
+
+    ASSERT_TRUE(call("update"));
+    ASSERT_TRUE(called("UpdatePackages"));
+    ASSERT_TRUE(testsupport::waitFor(loop, [&] { return fakes.count == 0; }));
+    ASSERT_TRUE(settlesIn("up-to-date"));
+    settle();
+    EXPECT_EQ(fakes.count, 0);
 }
 
 TEST_F(SoftwareUpdateTest, ADueCheckAnnouncesTheUpdates)
