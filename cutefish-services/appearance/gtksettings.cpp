@@ -1,6 +1,8 @@
 #include "gtksettings.h"
 
+#include <algorithm>
 #include <filesystem>
+#include <vector>
 
 #include "base/file.h"
 #include "base/paths.h"
@@ -8,6 +10,7 @@
 #include "base/strings.h"
 #include "base/url.h"
 #include "common/gsettings_keyfile.h"
+#include "gtkwindowcontrols.h"
 #include "log.h"
 
 using namespace cutefish::base;
@@ -73,10 +76,18 @@ void writeGtkSettings(const GtkSettings &gtk)
     });
 }
 
+static std::string importLine(const std::string &path)
+{
+    return "@import url(\"" + url::fromLocalFile(path) + "\");";
+}
+
 static void ensureGtkCssImport(const std::string &gtkDir)
 {
-    const std::string importLine =
-            "@import url(\"" + url::fromLocalFile(CUTEFISH_GTK_CSS_DIR "/" + gtkDir + ".css") + "\");";
+    // The window controls come second so they win over the shared stylesheet's sizes.
+    const std::vector<std::string> imports = {
+            importLine(CUTEFISH_GTK_CSS_DIR "/" + gtkDir + ".css"),
+            importLine(gtkWindowControlsDirectory() + "/" + gtkDir + ".css"),
+    };
 
     std::string path = paths::configHome() + '/' + gtkDir + "/gtk.css";
     // Write through a symlinked gtk.css (dotfile managers) instead of replacing the link.
@@ -93,12 +104,13 @@ static void ensureGtkCssImport(const std::string &gtkDir)
     while (!lines.empty() && lines.back().empty())
         lines.pop_back();
 
-    // GTK drops an @import that follows any rule, so ours has to lead the file. Rewriting an
+    // GTK drops an @import that follows any rule, so ours have to lead the file. Rewriting an
     // unchanged file would make every running GTK client reload its styles.
-    if (!lines.empty() && lines.front() == importLine)
+    if (lines.size() >= imports.size() && std::equal(imports.begin(), imports.end(), lines.begin()))
         return;
-    std::erase(lines, importLine);
-    lines.insert(lines.begin(), importLine);
+    for (const std::string &line : imports)
+        std::erase(lines, line);
+    lines.insert(lines.begin(), imports.begin(), imports.end());
 
     if (!file::writeAtomically(path, join(lines, "\n") + "\n"))
         CF_WARNING(services::log()) << "Cannot write" << path;

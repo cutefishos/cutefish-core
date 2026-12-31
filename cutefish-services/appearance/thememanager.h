@@ -87,6 +87,7 @@ public:
     void setCursorSize(int size);
 
     void updateGtk3Config();
+    void updateGtkWindowControls();
     void setFontRendering(bool antialias, const std::string &hintStyle);
     void applyCursorSettings();
 
