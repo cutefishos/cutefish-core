@@ -13,6 +13,7 @@
 using namespace cutefish::base;
 using namespace cutefish::base::strings;
 namespace gsettings = cutefish::core::gsettings;
+namespace keyfile = cutefish::core::keyfile;
 namespace fs = std::filesystem;
 
 static std::string gtk3SettingsIniPath()
@@ -46,9 +47,11 @@ void writeGtkSettings(const GtkSettings &gtk)
         settings.setValue("Settings/gtk-cursor-theme-size", gtk.cursorSize);
         settings.setValue("Settings/gtk-enable-animations", gtk.animations);
         settings.setValue("Settings/gtk-theme-name", gtkTheme);
-        settings.setValue("Settings/gtk-decoration-layout", "close,minimize,maximize:");
         settings.sync();
     }
+    // Settings quotes a value with commas, and GTK takes the quotes as part of the button names.
+    keyfile::writeGroup(gtk3SettingsIniPath(), "Settings",
+                        {{"gtk-decoration-layout", "close,minimize,maximize:"}});
 
     // GTK on Wayland ignores settings.ini for keys the schema covers and picks up keyfile
     // changes through GLib's file monitor.
