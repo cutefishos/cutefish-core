@@ -4,6 +4,7 @@
 #include "polkitagentlistener.h"
 
 #include "base/dbus.h"
+#include "base/i18n.h"
 #include "ui/application.h"
 
 int main(int argc, char *argv[])
@@ -11,6 +12,7 @@ int main(int argc, char *argv[])
     cutefish::ui::Application::setDeferredGpu(true);
     cutefish::ui::Application app(argc, argv);
     app.setApplicationId("cutefish-polkit-agent");
+    cutefish::i18n::setDomain("cutefish-core");
 
     PolKitAgentListener listener(cutefish::base::dbus::Connection::system());
 
