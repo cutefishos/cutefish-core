@@ -309,3 +309,15 @@ msgstr "Cutefish (Wayland)"
 #: session/cutefish-wayland.desktop
 msgid "Cutefish desktop session"
 msgstr "Cutefish-Desktopsitzung"
+
+#: polkit-agent/dialog.cpp
+msgid "Authentication Required"
+msgstr "Anmeldung erforderlich"
+
+#: polkit-agent/dialog.cpp
+msgid "Password"
+msgstr "Passwort"
+
+#: polkit-agent/dialog.cpp
+msgid "Authenticate"
+msgstr "Authentifizieren"
