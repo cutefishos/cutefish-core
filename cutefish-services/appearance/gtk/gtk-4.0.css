@@ -1,13 +1,34 @@
 /* libadwaita pushes the bar 1px past each window edge; the padding makes up for it */
+window,
+dialog {
+  color: #323238;
+  background-color: #F5F6FA;
+}
+
+.dark window,
+.dark dialog {
+  color: #FFFFFF;
+  background-color: #1C1C1D;
+}
+
 headerbar {
   min-height: 40px;
   padding: 0;
   margin-left: -1px;
   margin-right: -1px;
+  color: #323238;
+  background-color: #F5F6FA;
+  border: none;
+  box-shadow: none;
+}
+
+.dark headerbar {
+  color: #FFFFFF;
+  background-color: #2C2C2D;
 }
 
 headerbar > windowhandle > box {
-  padding: 6px 6px;
+  padding: 6px;
 }
 
 headerbar entry,
@@ -52,29 +73,46 @@ headerbar windowcontrols.end {
   margin-right: 0;
 }
 
-/* A 26px circle, 7px from the next one and centred 20px from the top and right edges */
 headerbar windowcontrols > button {
-  min-width: 26px;
-  min-height: 26px;
-  padding: 2px;
-  margin: -1px 0;
-}
-
-headerbar windowcontrols > button > image {
-  min-width: 16px;
-  min-height: 16px;
-  padding: 5px;
-  background-color: transparent;
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  margin: 6px 4px;
+  color: #323238;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
   transition: none;
 }
 
-/* Restated because the transparent rest state above outranks libadwaita's state rules too */
-headerbar windowcontrols > button:hover > image {
-  background-color: color-mix(in srgb, currentColor 15%, transparent);
+headerbar windowcontrols > button.close {
+  background-color: #EE5A6A;
 }
 
-headerbar windowcontrols > button:active > image {
-  background-color: color-mix(in srgb, currentColor 30%, transparent);
+headerbar windowcontrols > button.minimize {
+  background-color: #F5C542;
+}
+
+headerbar windowcontrols > button.maximize {
+  background-color: #3CC68A;
+}
+
+headerbar:backdrop windowcontrols > button {
+  background-color: #C9CAD0;
+}
+
+headerbar windowcontrols > button > image {
+  min-width: 14px;
+  min-height: 14px;
+  opacity: 0;
+}
+
+headerbar windowcontrols > button:hover > image {
+  opacity: 1;
+}
+
+headerbar windowcontrols > button.maximize:hover {
+  background-color: @cutefish_accent;
 }
 
 headerbar viewswitcher:not(.narrow) {
@@ -98,4 +136,248 @@ toolbarview > .top-bar .collapse-spacing headerbar {
 toolbarview > .top-bar .collapse-spacing headerbar > windowhandle > box {
   padding-top: 3px;
   padding-bottom: 3px;
+}
+
+button:not(.close):not(.minimize):not(.maximize) {
+  min-height: 28px;
+  padding: 4px 10px;
+  color: #323238;
+  background-color: #F2F4F5;
+  border: 1px solid alpha(#323238, 0.08);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.dark button:not(.close):not(.minimize):not(.maximize) {
+  color: #FFFFFF;
+  background-color: #3C3C3D;
+  border-color: alpha(#FFFFFF, 0.08);
+}
+
+button:not(.close):not(.minimize):not(.maximize):hover {
+  background-color: #E8EAF0;
+}
+
+.dark button:not(.close):not(.minimize):not(.maximize):hover {
+  background-color: #48484A;
+}
+
+button:not(.close):not(.minimize):not(.maximize):active,
+button:not(.close):not(.minimize):not(.maximize):checked {
+  color: #323238;
+  background-color: color-mix(in srgb, @cutefish_accent 14%, transparent);
+  border-color: color-mix(in srgb, @cutefish_accent 20%, transparent);
+}
+
+.dark button:not(.close):not(.minimize):not(.maximize):active,
+.dark button:not(.close):not(.minimize):not(.maximize):checked {
+  color: #FFFFFF;
+}
+
+button.suggested-action:not(.close):not(.minimize):not(.maximize),
+button.suggested-action:not(.close):not(.minimize):not(.maximize):hover {
+  color: #FFFFFF;
+  background-color: @cutefish_accent;
+  border-color: @cutefish_accent;
+}
+
+entry,
+spinbutton,
+dropdown,
+combobox {
+  min-height: 30px;
+  color: #323238;
+  background-color: #FFFFFF;
+  border: 1px solid #E1E3E8;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.dark entry,
+.dark spinbutton,
+.dark dropdown,
+.dark combobox {
+  color: #FFFFFF;
+  background-color: #2C2C2D;
+  border-color: alpha(#FFFFFF, 0.12);
+}
+
+entry:focus,
+spinbutton:focus,
+dropdown:focus,
+combobox:focus {
+  border-color: @cutefish_accent;
+}
+
+entry:disabled,
+spinbutton:disabled,
+button:disabled {
+  opacity: 0.55;
+}
+
+checkbutton check,
+radiobutton radio {
+  min-width: 16px;
+  min-height: 16px;
+  background-color: #FFFFFF;
+  border: 1px solid #C9CAD0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.dark checkbutton check,
+.dark radiobutton radio {
+  background-color: #2C2C2D;
+  border-color: #64646E;
+}
+
+checkbutton check:checked,
+radiobutton radio:checked {
+  color: #FFFFFF;
+  background-color: @cutefish_accent;
+  border-color: @cutefish_accent;
+}
+
+switch > slider {
+  background-color: #FFFFFF;
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px alpha(#000000, 0.18);
+}
+
+switch {
+  background-color: #D8DAE0;
+  border-radius: 999px;
+}
+
+.dark switch {
+  background-color: #555559;
+}
+
+switch:checked {
+  background-color: @cutefish_accent;
+}
+
+.sidebar {
+  background-color: #EAEBF0;
+}
+
+.dark .sidebar {
+  background-color: #252526;
+}
+
+list,
+listview,
+treeview.view,
+textview.view,
+.view {
+  color: #323238;
+  background-color: #FFFFFF;
+}
+
+.dark list,
+.dark listview,
+.dark treeview.view,
+.dark textview.view,
+.dark .view {
+  color: #FFFFFF;
+  background-color: #2C2C2D;
+}
+
+row:hover,
+list row:hover,
+modelbutton:hover {
+  background-color: color-mix(in srgb, @cutefish_accent 10%, transparent);
+}
+
+row:selected,
+list row:selected,
+treeview.view:selected,
+.view:selected {
+  color: #FFFFFF;
+  background-color: @cutefish_accent;
+}
+
+entry selection,
+textview text selection {
+  color: #FFFFFF;
+  background-color: @cutefish_accent;
+}
+
+popover,
+popover contents,
+menu,
+.menu {
+  color: #323238;
+  background-color: #FFFFFF;
+  border: 1px solid #E5E6EB;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px alpha(#000000, 0.12);
+}
+
+.dark popover,
+.dark popover contents,
+.dark menu,
+.dark .menu {
+  color: #FFFFFF;
+  background-color: #2C2C2D;
+  border-color: alpha(#FFFFFF, 0.10);
+}
+
+separator {
+  background-color: alpha(#323238, 0.10);
+}
+
+.dark separator {
+  background-color: alpha(#FFFFFF, 0.12);
+}
+
+scale trough,
+progressbar trough,
+levelbar trough {
+  min-height: 4px;
+  background-color: #E1E3E8;
+  border: none;
+  border-radius: 999px;
+}
+
+.dark scale trough,
+.dark progressbar trough,
+.dark levelbar trough {
+  background-color: #4A4A4D;
+}
+
+scale highlight,
+progressbar progress,
+levelbar block.filled {
+  background-color: @cutefish_accent;
+  border: none;
+  border-radius: 999px;
+}
+
+scale slider {
+  min-width: 18px;
+  min-height: 18px;
+  background-color: #FFFFFF;
+  border: 1px solid alpha(#000000, 0.08);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px alpha(#000000, 0.16);
+}
+
+scrollbar slider {
+  min-width: 6px;
+  min-height: 6px;
+  background-color: alpha(#323238, 0.32);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+.dark scrollbar slider {
+  background-color: alpha(#FFFFFF, 0.35);
+}
+
+scrollbar slider:hover,
+scrollbar slider:active {
+  background-color: @cutefish_accent;
 }

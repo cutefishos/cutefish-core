@@ -1,6 +1,8 @@
 #include "gtksettings.h"
 
+#include <algorithm>
 #include <filesystem>
+#include <vector>
 
 #include "base/file.h"
 #include "base/paths.h"
@@ -20,12 +22,28 @@ static std::string gtk3SettingsIniPath()
     return paths::configHome() + "/gtk-3.0/settings.ini";
 }
 
+static void writeGtkAccentCss(const std::string &gtkDir, const std::string &accentColor)
+{
+    const std::string path = paths::configHome() + '/' + gtkDir + "/cutefish-colors.css";
+    const std::string contents = "@define-color cutefish_accent " + accentColor + ";\n";
+    if (const auto current = file::read(path); current && *current == contents)
+        return;
+
+    std::error_code error;
+    fs::create_directories(fs::path(path).parent_path(), error);
+    if (error || !file::writeAtomically(path, contents))
+        CF_WARNING(services::log()) << "Cannot write" << path;
+}
+
 void writeGtkSettings(const GtkSettings &gtk)
 {
     const std::string fontName = gtk.fontFamily + ' ' + number(gtk.fontPointSize, 'g', -1);
     // No Cutefish GTK theme ships; Adwaita's dark variant is what gtk-theme can switch to.
     const std::string gtkTheme = gtk.darkMode ? "Adwaita-dark" : "Adwaita";
     const bool subpixel = gtk.fontAntialias && gtk.fontRgba != "none";
+
+    writeGtkAccentCss("gtk-3.0", gtk.accentColor);
+    writeGtkAccentCss("gtk-4.0", gtk.accentColor);
 
     // Only GTK clients on Xwayland still read this, for every key the compositor's XSETTINGS
     // leaves out. On Wayland the keyfile below overrides every key the schema covers.
@@ -73,12 +91,15 @@ void writeGtkSettings(const GtkSettings &gtk)
     });
 }
 
-static void ensureGtkCssImport(const std::string &gtkDir)
+static void ensureGtkCssImports(const std::string &gtkDir)
 {
-    const std::string importLine =
-            "@import url(\"" + url::fromLocalFile(CUTEFISH_GTK_CSS_DIR "/" + gtkDir + ".css") + "\");";
+    const std::string configDir = paths::configHome() + '/' + gtkDir;
+    const std::vector<std::string> importLines = {
+            "@import url(\"" + url::fromLocalFile(configDir + "/cutefish-colors.css") + "\");",
+            "@import url(\"" + url::fromLocalFile(CUTEFISH_GTK_CSS_DIR "/" + gtkDir + ".css") + "\");",
+    };
 
-    std::string path = paths::configHome() + '/' + gtkDir + "/gtk.css";
+    std::string path = configDir + "/gtk.css";
     // Write through a symlinked gtk.css (dotfile managers) instead of replacing the link.
     std::error_code error;
     if (fs::is_symlink(path, error) && fs::exists(path, error)) {
@@ -93,12 +114,18 @@ static void ensureGtkCssImport(const std::string &gtkDir)
     while (!lines.empty() && lines.back().empty())
         lines.pop_back();
 
-    // GTK drops an @import that follows any rule, so ours has to lead the file. Rewriting an
+    // GTK drops an @import that follows any rule, so ours have to lead the file. Rewriting an
     // unchanged file would make every running GTK client reload its styles.
-    if (!lines.empty() && lines.front() == importLine)
+    if (lines.size() >= importLines.size()
+        && std::equal(importLines.begin(), importLines.end(), lines.begin())
+        && std::none_of(lines.begin() + importLines.size(), lines.end(), [&](const std::string& line) {
+               return std::find(importLines.begin(), importLines.end(), line) != importLines.end();
+           }))
         return;
-    std::erase(lines, importLine);
-    lines.insert(lines.begin(), importLine);
+    std::erase_if(lines, [&](const std::string& line) {
+        return std::find(importLines.begin(), importLines.end(), line) != importLines.end();
+    });
+    lines.insert(lines.begin(), importLines.begin(), importLines.end());
 
     if (!file::writeAtomically(path, join(lines, "\n") + "\n"))
         CF_WARNING(services::log()) << "Cannot write" << path;
@@ -106,6 +133,6 @@ static void ensureGtkCssImport(const std::string &gtkDir)
 
 void ensureGtkCssImports()
 {
-    ensureGtkCssImport("gtk-3.0");
-    ensureGtkCssImport("gtk-4.0");
+    ensureGtkCssImports("gtk-3.0");
+    ensureGtkCssImports("gtk-4.0");
 }

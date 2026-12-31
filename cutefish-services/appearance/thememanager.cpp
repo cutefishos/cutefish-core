@@ -9,11 +9,27 @@
 #include "wallpapermanager.h"
 
 #include <algorithm>
+#include <array>
+#include <format>
 
 #include "common/language_environment.h"
 #include "cutefish/powerprofiles/power_profiles.h"
+#include "ui/theme.h"
 
 using namespace cutefish::base;
+
+static std::string accentColorCss(int index)
+{
+    static constexpr std::array colors = {
+            cutefish::ui::accent::blue, cutefish::ui::accent::red, cutefish::ui::accent::green,
+            cutefish::ui::accent::purple, cutefish::ui::accent::pink, cutefish::ui::accent::orange,
+            cutefish::ui::accent::grey,
+    };
+    if (index < 0 || index >= int(colors.size()))
+        index = 0;
+    const cutefish::ui::Color color = colors[size_t(index)];
+    return std::format("#{:02X}{:02X}{:02X}", color.r, color.g, color.b);
+}
 
 static const std::string s_systemFontName = "Appearance/Font";
 static const std::string s_systemFixedFontName = "Appearance/FixedFont";
@@ -270,6 +286,7 @@ void ThemeManager::setAccentColor(int accentColor)
 
     m_accentColor = accentColor;
     write("AccentColor", m_accentColor);
+    updateGtk3Config();
 
     emitSignal("accentColorChanged", int32_t(m_accentColor));
 }
@@ -421,6 +438,7 @@ void ThemeManager::updateGtk3Config()
     gtk.fontRgba = font.rgba;
 
     gtk.darkMode = isDarkMode();
+    gtk.accentColor = accentColorCss(m_accentColor);
     gtk.iconTheme = m_iconTheme.empty() ? std::string("Cutefish") : m_iconTheme;
     gtk.cursorTheme = m_cursorTheme;
     gtk.cursorSize = m_cursorSize;
