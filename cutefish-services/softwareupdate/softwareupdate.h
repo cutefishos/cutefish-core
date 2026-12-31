@@ -19,9 +19,9 @@
 #include "notification.h"
 
 // System updates through PackageKit, installed while the session runs:
-// checked once a day and announced when there are some, installed from
-// Settings, which reads and drives them through
-// org.cutefish.Services.SoftwareUpdate. After an install it suggests a
+// checked once a day and announced when there are some, their number shown
+// on the icon of Settings in the dock, installed from Settings, which reads
+// and drives them through org.cutefish.Services.SoftwareUpdate. After an install it suggests a
 // restart until the next boot. Without PackageKit it does nothing.
 class SoftwareUpdate
 {
@@ -61,6 +61,7 @@ private:
     void checkFinished(bool success);
     void installed();
     void notifyUpdates();
+    void showCount() const;
     void setupNotification(Notification &notification);
     bool restartSuggested() const;
     std::vector<std::tuple<std::string, std::string, std::string>> updateList() const;
