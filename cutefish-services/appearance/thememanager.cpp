@@ -49,6 +49,10 @@ ThemeManager::ThemeManager(Settings &settings, dbus::Connection *session, dbus::
     m_continuousCorners = m_settings.boolValue("Appearance/ContinuousCorners", true);
     m_reduceTransparency = m_settings.boolValue("Appearance/ReduceTransparency", false);
     m_coloredWindowControls = m_settings.boolValue("Appearance/ColoredWindowControls", false);
+    m_disableGlass = m_settings.boolValue("Appearance/DisableGlass", false);
+    m_effectLevel = std::clamp(int(m_settings.intValue("Appearance/EffectLevel", 0)), 0, 2);
+    m_forceFocusNewWindow = m_settings.boolValue("Appearance/ForceFocusNewWindow", false);
+    m_reduceMotion = m_settings.boolValue("Appearance/ReduceMotion", false);
     m_accentColor = int(m_settings.intValue("Appearance/AccentColor", 0));
     m_cursorTheme = m_settings.stringValue("Appearance/CursorTheme", "default");
     m_cursorSize = int(m_settings.intValue("Appearance/CursorSize", 24));
@@ -107,6 +111,12 @@ bool ThemeManager::publish()
                 {{"reduceTransparency"}, {}});
     o.addMethod("setColoredWindowControls", [this](bool value) { setColoredWindowControls(value); },
                 {{"coloredWindowControls"}, {}});
+    o.addMethod("setDisableGlass", [this](bool value) { setDisableGlass(value); },
+                {{"disableGlass"}, {}});
+    o.addMethod("setEffectLevel", [this](int32_t value) { setEffectLevel(value); }, {{"effectLevel"}, {}});
+    o.addMethod("setForceFocusNewWindow", [this](bool value) { setForceFocusNewWindow(value); },
+                {{"forceFocusNewWindow"}, {}});
+    o.addMethod("setReduceMotion", [this](bool value) { setReduceMotion(value); }, {{"reduceMotion"}, {}});
     o.addMethod("setSystemFont", [this](const std::string &value) { setSystemFont(value); }, {{"fontFamily"}, {}});
     o.addMethod("setSystemFixedFont", [this](const std::string &value) { setSystemFixedFont(value); },
                 {{"fontFamily"}, {}});
@@ -140,6 +150,10 @@ bool ThemeManager::publish()
     o.addProperty("continuousCorners", [this] { return continuousCorners(); });
     o.addProperty("reduceTransparency", [this] { return reduceTransparency(); });
     o.addProperty("coloredWindowControls", [this] { return coloredWindowControls(); });
+    o.addProperty("disableGlass", [this] { return disableGlass(); });
+    o.addProperty("effectLevel", [this] { return int32_t(effectLevel()); });
+    o.addProperty("forceFocusNewWindow", [this] { return forceFocusNewWindow(); });
+    o.addProperty("reduceMotion", [this] { return reduceMotion(); });
     o.addProperty("systemFont", [this] { return systemFont(); });
     o.addProperty("systemFixedFont", [this] { return systemFixedFont(); });
     o.addProperty("systemFontPointSize", [this] { return systemFontPointSize(); });
@@ -163,6 +177,10 @@ bool ThemeManager::publish()
     o.addSignal("continuousCornersChanged", "b");
     o.addSignal("reduceTransparencyChanged", "b");
     o.addSignal("coloredWindowControlsChanged", "b");
+    o.addSignal("disableGlassChanged", "b");
+    o.addSignal("effectLevelChanged", "i");
+    o.addSignal("forceFocusNewWindowChanged", "b");
+    o.addSignal("reduceMotionChanged", "b");
     o.addSignal("accentColorChanged", "i");
     o.addSignal("backgroundTypeChanged", "");
     o.addSignal("backgroundColorChanged", "");
@@ -256,6 +274,71 @@ void ThemeManager::setColoredWindowControls(bool value)
     write("ColoredWindowControls", m_coloredWindowControls);
 
     emitSignal("coloredWindowControlsChanged", m_coloredWindowControls);
+}
+
+bool ThemeManager::disableGlass() const
+{
+    return m_disableGlass;
+}
+
+void ThemeManager::setDisableGlass(bool value)
+{
+    if (m_disableGlass == value)
+        return;
+
+    m_disableGlass = value;
+    write("DisableGlass", m_disableGlass);
+
+    emitSignal("disableGlassChanged", m_disableGlass);
+}
+
+int ThemeManager::effectLevel() const
+{
+    return m_effectLevel;
+}
+
+void ThemeManager::setEffectLevel(int level)
+{
+    level = std::clamp(level, 0, 2);
+    if (m_effectLevel == level)
+        return;
+
+    m_effectLevel = level;
+    write("EffectLevel", m_effectLevel);
+
+    emitSignal("effectLevelChanged", int32_t(m_effectLevel));
+}
+
+bool ThemeManager::forceFocusNewWindow() const
+{
+    return m_forceFocusNewWindow;
+}
+
+void ThemeManager::setForceFocusNewWindow(bool value)
+{
+    if (m_forceFocusNewWindow == value)
+        return;
+
+    m_forceFocusNewWindow = value;
+    write("ForceFocusNewWindow", m_forceFocusNewWindow);
+
+    emitSignal("forceFocusNewWindowChanged", m_forceFocusNewWindow);
+}
+
+bool ThemeManager::reduceMotion() const
+{
+    return m_reduceMotion;
+}
+
+void ThemeManager::setReduceMotion(bool value)
+{
+    if (m_reduceMotion == value)
+        return;
+
+    m_reduceMotion = value;
+    write("ReduceMotion", m_reduceMotion);
+
+    emitSignal("reduceMotionChanged", m_reduceMotion);
 }
 
 int ThemeManager::accentColor()
