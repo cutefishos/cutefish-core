@@ -2,6 +2,7 @@
 #define PROXYSERVICE_H
 
 #include <map>
+#include <set>
 #include <string>
 
 #include "base/dbus.h"
@@ -23,11 +24,15 @@ public:
 private:
     void reload();
     void publishEnvironment();
+    void publishToSystemd();
 
     cutefish::base::dbus::Connection *m_session;
     cutefish::base::FileWatch m_watch;
     cutefish::base::Timer m_reloadTimer;
+    cutefish::base::Timer m_systemdTimer;
     std::map<std::string, std::string> m_environment;
+    // The variables D-Bus activation was last given a value for.
+    std::set<std::string> m_activated;
     bool m_environmentPublished = false;
 };
 
