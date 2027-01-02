@@ -103,6 +103,12 @@ uint32_t AppRuntime::launchApplication(const std::string &appId, const std::vect
         }
     }
 
+    if (entry->appImage) {
+        struct stat st{};
+        if (stat(entry->path.c_str(), &st) == 0 && st.st_uid == geteuid() && (st.st_mode & S_IXUSR) == 0)
+            chmod(entry->path.c_str(), st.st_mode | S_IXUSR);
+    }
+
     return startProcess(entry->id, command, entry->workingDirectory, activationToken);
 }
 

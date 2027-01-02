@@ -4,6 +4,7 @@
 #include <cmath>
 #include <format>
 
+#include "base/appimage.h"
 #include "base/application_bundle.h"
 #include "base/application_registry.h"
 #include "base/desktop_entry.h"
@@ -526,9 +527,16 @@ PermissionPrompt::Application PermissionPrompt::describeApplication(const std::s
     Application result {appId, appId, {}};
     if (appId.empty())
         return result;
-    // A bundle's id is its path.
+    // A bundle or AppImage's id is its path.
     if (!base::bundle::bundlePath(appId).empty()) {
         if (const auto entry = base::bundle::read(appId, {})) {
+            result.name = entry->name;
+            result.icon = entry->icon;
+        }
+        return result;
+    }
+    if (!base::appimage::appImagePath(appId).empty()) {
+        if (const auto entry = base::appimage::read(appId)) {
             result.name = entry->name;
             result.icon = entry->icon;
         }

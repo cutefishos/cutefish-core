@@ -7,6 +7,7 @@
 
 #include <filesystem>
 
+#include "base/appimage.h"
 #include "base/application_bundle.h"
 #include "base/application_registry.h"
 #include "base/desktop_entry.h"
@@ -37,9 +38,11 @@ static bool isSessionProgram(const std::string &program)
 
 static std::optional<DesktopEntry> lookupEntry(const std::string &id)
 {
-    // A bundle's id is its path.
+    // A bundle or AppImage's id is its path.
     if (!bundle::bundlePath(id).empty())
         return bundle::read(id, {});
+    if (!appimage::appImagePath(id).empty())
+        return appimage::read(id);
 
     for (const std::string &directory : ApplicationRegistry::desktopPaths()) {
         const std::string path = directory + '/' + id + ".desktop";
